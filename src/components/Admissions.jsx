@@ -3,6 +3,7 @@ import SettingsBtn from './SettingsBtn';
 import { Icon } from './Icons';
 import { ago, copyText, counsellingPending, FORM_URL, formShareText, shareForm, mainParent, resultText, scholarshipPending, STATUS_LABEL } from '../lib/admissions';
 import { telLink, waLink } from '../lib/format';
+import { useHoldMenu } from '../lib/useHoldMenu';
 
 const CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12', 'Dropper', '11+NEET', '12+NEET'];
 const LOCATIONS = ['Habra', 'Jaguli', 'Haringhata', 'Gobardanga', 'Nahata'];
@@ -39,7 +40,8 @@ function FormLink({ flash }) {
   );
 }
 
-export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, onOpen, flash }) {
+export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, onOpen, onMenu, flash }) {
+  const hold = useHoldMenu((a) => onMenu?.(a.id));
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [cls, setCls] = useState('');
@@ -159,7 +161,7 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
               const call = telLink(mp.phone);
               const wa = waLink(mp.phone, `Hello, this is Bio-Verse regarding ${a.student_name}'s admission (${a.admission_id}).`);
               return (
-                <div key={a.id} className="card adm-card">
+                <div key={a.id} className="card adm-card" {...hold(a)}>
                   <button className="adm-open" onClick={() => onOpen(a.id)}>
                     <span className="adm-top">
                       <b className="adm-name">{a.student_name}</b>

@@ -9,11 +9,11 @@ const pretty = (p) => {
   return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : p || '';
 };
 
-export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNote, onEdit, onEnroll, onFollow, onDelete, flash }) {
+export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNote, onEdit, onEnroll, onFollow, onDelete, flash, startConfirm }) {
   const [note, setNote] = useState(a.notes || '');
   const [file, setFile] = useState('');
   const [opening, setOpening] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(Boolean(startConfirm));
   const [busy, setBusy] = useState(false);
   const mp = mainParent(a);
   const call = telLink(mp.phone);
