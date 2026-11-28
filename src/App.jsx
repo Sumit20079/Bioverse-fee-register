@@ -14,7 +14,7 @@ import PaidList from './components/PaidList';
 import ApplicationSheet from './components/ApplicationSheet';
 import ApplicationEdit from './components/ApplicationEdit';
 import EnrollSheet from './components/EnrollSheet';
-import { NO_FILTERS, STAT_FILTERS, filterApplications, statApps, loadAllApplications, loadApplications, loadDeletedApplications, restoreApplications, applicationsCsvRows, newApplicantCount, possibleDuplicates, purgeApplication, restoreApplication, studentFromApplication, updateApplication } from './lib/admissions';
+import { NO_FILTERS, STAT_FILTERS, STATUS_LABEL, filterApplications, statApps, loadAllApplications, loadApplications, loadDeletedApplications, restoreApplications, applicationsCsvRows, newApplicantCount, possibleDuplicates, purgeApplication, restoreApplication, studentFromApplication, updateApplication } from './lib/admissions';
 import { backupNow, claimedStudents, finishClaim, loadLinked, sendReceipt, unreadCount } from './lib/telegram';
 import { currentMonth, longDateLabel, monthLabel, monthsBetween, todayISO } from './lib/dates';
 import { dueList, feeOn, monthView, staleSettled, withBatchMove, withFeeChange } from './lib/calc';
@@ -36,6 +36,7 @@ import BulkDeleteSheet from './components/BulkDeleteSheet';
 import Trash from './components/Trash';
 import StudentMenu from './components/StudentMenu';
 import BatchMenu from './components/BatchMenu';
+import ApplicationMenu from './components/ApplicationMenu';
 import RestoreSheet from './components/RestoreSheet';
 import MoveSheet from './components/MoveSheet';
 import Leaving from './components/Leaving';
@@ -464,7 +465,7 @@ function Register() {
       />
     );
   } else if (adm && tab === 'overview') {
-    body = <Admissions apps={apps} error={appsError} dups={dups} onCsv={() => { download(`admissions-${todayISO()}.csv`, toCsv(applicationsCsvRows(apps))); flash(`Saved ${apps.length} applications as a spreadsheet file`); }} onRetry={loadApps} onBack={() => setAdm(false)} onOpen={(id) => setSheet({ type: 'application', id })} flash={flash} />;
+    body = <Admissions apps={apps} error={appsError} dups={dups} onCsv={() => { download(`admissions-${todayISO()}.csv`, toCsv(applicationsCsvRows(apps))); flash(`Saved ${apps.length} applications as a spreadsheet file`); }} onRetry={loadApps} onBack={() => setAdm(false)} onOpen={(id) => setSheet({ type: 'application', id })} onMenu={(id) => setSheet({ type: 'amenu', id })} flash={flash} />;
   } else if (tab === 'search') {
     body = (
       <Search
@@ -668,12 +669,37 @@ function Register() {
         onClose={close}
       />
     );
+  } else if (sheet?.type === 'amenu') {
+    const a = apps?.find((x) => x.id === sheet.id);
+    sheetEl = a ? (
+      <ApplicationMenu
+        app={a}
+        onClose={close}
+        onOpen={() => setSheet({ type: 'application', id: a.id })}
+        onEnroll={() => setSheet({ type: 'enroll', id: a.id })}
+        onEdit={() => setSheet({ type: 'appedit', id: a.id })}
+        onDelete={() => setSheet({ type: 'application', id: a.id, confirm: true })}
+        onStatus={async (st) => {
+          if (await patchApp(a.id, { status: st })) {
+            close();
+            flash(`Marked as ${STATUS_LABEL[st].toLowerCase()}`);
+          }
+        }}
+        onFollow={async (patch) => {
+          if (await patchApp(a.id, patch)) {
+            close();
+            flash('Saved');
+          }
+        }}
+      />
+    ) : null;
   } else if (sheet?.type === 'application') {
     const a = apps?.find((x) => x.id === sheet.id);
     sheetEl = a ? (
       <ApplicationSheet
         app={a}
         dup={dups.has(a.id)}
+        startConfirm={sheet.confirm}
         onClose={closeBack}
         onStatus={(st) => patchApp(a.id, { status: st })}
         onNote={(t) => patchApp(a.id, { notes: t })}
