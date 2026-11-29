@@ -913,3 +913,10 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 @media (max-width: 899px) { .adm-pane { display: none; } }
 
 .head h1 { letter-spacing: -0.5px; line-height: 1.15; }
+
+/* parent messages: delete a whole conversation, or just one message */
+.thread-top { display: flex; align-items: center; }
+.thread-top .thread-head { flex: 1; min-width: 0; }
+.thread-del { color: var(--danger); margin-right: 6px; }
+.bubble small { display: flex; align-items: center; gap: 10px; }
+.bubble-del { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 11px; color: var(--danger); opacity: 0.9; cursor: pointer; text-decoration: underline; }

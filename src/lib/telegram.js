@@ -89,6 +89,12 @@ export async function markRead(ids) {
   if (!ids.length) return;
   await supabase.from('parent_messages').update({ read: true }).in('id', ids);
 }
+// Delete messages from the register only. Telegram keeps its own copy on the parent's phone.
+export async function deleteMessages(ids) {
+  if (!ids.length) return;
+  const { error } = await supabase.from('parent_messages').delete().in('id', ids);
+  if (error) throw error;
+}
 export async function unreadCount() {
   if (!supabase) return 0;
   const { count, error } = await supabase.from('parent_messages').select('id', { count: 'exact', head: true }).eq('direction', 'in').eq('read', false);
