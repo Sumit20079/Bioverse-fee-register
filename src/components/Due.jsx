@@ -1,4 +1,5 @@
 import Avatar from './Avatar';
+import RemindAll from './RemindAll';
 import SettingsBtn from './SettingsBtn';
 import { useMemo, useState } from 'react';
 import MonthNav from './MonthNav';
@@ -10,6 +11,7 @@ import { useCountUp } from '../lib/useCountUp';
 
 export default function Due({ list, batches, month, setMonth, onPay, tg, claimed }) {
   const [batchId, setBatchId] = useState('all');
+  const [remindAll, setRemindAll] = useState(false);
   const wide = useWide();
   const shown = useMemo(() => list.filter((d) => batchId === 'all' || d.batch.id === batchId), [list, batchId]);
   const total = shown.reduce((t, d) => t + d.amount, 0);
@@ -88,6 +90,15 @@ export default function Due({ list, batches, month, setMonth, onPay, tg, claimed
           {shown.length} student{shown.length === 1 ? '' : 's'}
         </div>
       </section>
+
+      {items.length > 0 && (
+        <div style={{ padding: '10px 20px 0' }}>
+          <button className="sbtn primary" style={{ width: '100%' }} onClick={() => setRemindAll(true)}>
+            <Icon.Chat width={18} height={18} /> Remind everyone on WhatsApp
+          </button>
+        </div>
+      )}
+      {remindAll && <RemindAll items={items} onClose={() => setRemindAll(false)} />}
 
       {batches.length > 1 && (
         <div className="chips" role="group" aria-label="Filter by batch">

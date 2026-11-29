@@ -1,4 +1,5 @@
 import { Icon } from './Icons';
+import { askConfirm } from '../lib/confirm';
 import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
 import { createExam, deleteExam, getResultsAuto, loadExams, loadMarks, loadMarksFor, saveMarks, sendResults, setResultsAuto } from '../lib/exams';
@@ -58,7 +59,7 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
   };
 
   const removeFromList = async (e) => {
-    if (!window.confirm(`Delete “${e.name}” and all its marks?`)) return;
+    if (!(await askConfirm({ title: `Delete “${e.name}”?`, body: 'All the marks saved for this test will be deleted too. This can’t be undone.', yes: 'Delete test', danger: true }))) return;
     try {
       await deleteExam(e.id);
       flash('Test deleted');
@@ -230,7 +231,7 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete “${exam.name}” and all its marks?`)) return;
+    if (!(await askConfirm({ title: `Delete “${exam.name}”?`, body: 'All the marks saved for this test will be deleted too. This can’t be undone.', yes: 'Delete test', danger: true }))) return;
     try {
       await deleteExam(exam.id);
       flash('Test deleted');

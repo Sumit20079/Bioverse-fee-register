@@ -9,7 +9,7 @@ const pretty = (p) => {
   return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : p || '';
 };
 
-export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNote, onEdit, onEnroll, onFollow, onDelete, flash, startConfirm }) {
+export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNote, onEdit, onEnroll, onFollow, onDelete, flash, startConfirm, inline }) {
   const [note, setNote] = useState(a.notes || '');
   const [file, setFile] = useState('');
   const [opening, setOpening] = useState(false);
@@ -57,7 +57,7 @@ export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNot
 
   if (confirming) {
     return (
-      <Sheet title="Delete this application?" onClose={onClose}>
+      <Sheet title="Delete this application?" onClose={onClose} inline={inline}>
         <p role="alert">
           <b>{a.student_name}</b> ({a.admission_id}) will move to Recently deleted (Settings). You can restore it from there.
           {a.status === 'enrolled' ? ' The student stays in the fee register.' : ''}
@@ -74,7 +74,7 @@ export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNot
   }
 
   return (
-    <Sheet title={a.student_name} subtitle={`${a.admission_id} · ${ago(a.created_at)}`} onClose={onClose}>
+    <Sheet title={a.student_name} subtitle={`${a.admission_id} · ${ago(a.created_at)}`} onClose={onClose} inline={inline}>
       {dup && <p className="notice">Possible duplicate: another application or a student in the fee register has the same phone number, or the same name and school.</p>}
 
       <div className="adm-call">

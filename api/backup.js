@@ -57,6 +57,10 @@ export async function backupOwner(owner, { date }) {
     if (problems.length) await sendTelegram(cfg.teacher_chat_id, `⚠️ Tonight's backup had a problem:\n${problems.join('\n')}\n\nOpen the app → Settings → Download backup to save one by hand.`);
   }
   if (problems.length) result.problems = problems;
+  // Remember how it went so Settings can show "Last backup". Best effort: a missing column or row must never fail the backup.
+  await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, {
+    last_backup: { at: new Date().toISOString(), name, bytes: Buffer.byteLength(json), line, saved: result.saved, sent: result.sent, telegram: Boolean(cfg?.teacher_chat_id), problems: problems.length },
+  }).catch(() => {});
   return result;
 }
 

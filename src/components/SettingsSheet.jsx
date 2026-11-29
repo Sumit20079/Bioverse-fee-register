@@ -1,9 +1,17 @@
 import { Icon } from './Icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadSettings } from '../lib/telegram';
+import { lastBackupText } from '../lib/backupInfo';
 import Sheet from './Sheet';
 
 export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, onAbout, onBackup, onRestore, onTrash, trashCount, isDemo, isGuest, onExitDemo, onSignOut, net, onSyncNow, onReminders, onAnnounce, onMessages, unread, onClaims, claims, onBackupNow }) {
   const [armed, setArmed] = useState(false);
+  const [lastBackup, setLastBackup] = useState(null);
+  const refreshBackup = () => loadSettings().then((s) => setLastBackup(s.last_backup || null)).catch(() => {});
+  useEffect(() => {
+    if (!isDemo && !isGuest) refreshBackup();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const backupSub = lastBackupText(lastBackup);
   const Row = ({ icon: Ico, title, sub, onClick, danger }) => (
     <button className={'setrow' + (danger ? ' danger' : '')} onClick={onClick}>
       <Ico />
@@ -28,7 +36,7 @@ export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, 
           <Row icon={Icon.Chat} title="Announcement" sub="One message to connected parents or a batch" onClick={onAnnounce} />
           <Row icon={Icon.Chat} title="Payment claims" sub={claims ? `${claims} to check` : 'Parents who say they have paid'} onClick={onClaims} />
           <Row icon={Icon.Chat} title="Parent messages" sub={unread ? `${unread} unread` : 'What parents type to the bot'} onClick={onMessages} />
-          <Row icon={Icon.Download} title="Nightly backup" sub="Saved every night and sent to Telegram. Tap to back up now" onClick={onBackupNow} />
+          <Row icon={Icon.Download} title="Nightly backup" sub={backupSub} onClick={async () => { await onBackupNow?.(); refreshBackup(); }} />
         </div>
       )}
       <div className="setgroup">

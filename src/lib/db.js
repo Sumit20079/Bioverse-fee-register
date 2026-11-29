@@ -1,3 +1,4 @@
+import { askConfirm } from './confirm';
 import { createClient } from '@supabase/supabase-js';
 import { addMonths, currentMonth, pad } from './dates';
 import { createSynced } from './offline';
@@ -461,7 +462,7 @@ export async function signOutSafe() {
   if (synced) {
     await synced.flush().catch(() => {});
     const left = synced.sync.snapshot().pending;
-    if (left && !window.confirm(`${left} change${left === 1 ? ' has' : 's have'} not reached the server yet and will be lost if you sign out. Sign out anyway?`)) return;
+    if (left && !(await askConfirm({ title: 'Sign out anyway?', body: `${left} change${left === 1 ? ' has' : 's have'} not reached the server yet and will be lost if you sign out.`, yes: 'Sign out', danger: true }))) return;
     await synced.sync.wipe();
   }
   rememberSignedIn(false);

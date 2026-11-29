@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backend, exitGuest, isDemo, isGuest, rememberSignedIn, signOutSafe, supabase, sync, wasSignedIn } from './lib/db';
 import SyncPill from './components/SyncPill';
 import RemindersSheet from './components/RemindersSheet';
@@ -42,6 +42,8 @@ import BulkDeleteApps from './components/BulkDeleteApps';
 import RestoreSheet from './components/RestoreSheet';
 import MoveSheet from './components/MoveSheet';
 import Leaving from './components/Leaving';
+import ConfirmHost from './components/ConfirmHost';
+import { useWide } from './lib/useWide';
 import LockScreen from './components/LockScreen';
 import LockSheet from './components/LockSheet';
 import { clearLock, loadLock } from './lib/lock';
@@ -138,6 +140,7 @@ function Register() {
   const refreshDelApps = useCallback(() => loadDeletedApplications().then(setDelApps), []);
   const [month, setMonth] = useState(currentMonth());
   const [sheet, setSheet] = useState(null);
+  const wide = useWide();
   const [unread, setUnread] = useState(0);
   const [unreadTick, setUnreadTick] = useState(0);
   useEffect(() => {
@@ -392,6 +395,18 @@ function Register() {
     }
   };
 
+  // Undo for deleted applications: take them out of the bin again.
+  const undoApps = async (ids) => {
+    try {
+      await Promise.all(ids.map((id) => restoreApplication(id)));
+      await loadApps();
+      refreshDelApps();
+      flash(ids.length === 1 ? 'Application restored' : `${ids.length} applications restored`);
+    } catch (e) {
+      flash('Could not undo: ' + (e.message || e));
+    }
+  };
+
   if (loadError) {
     return (
       <div className="center">
@@ -462,6 +477,8 @@ function Register() {
     setSheet({ type: 'student', defaultBatchId });
   };
 
+  const wideAdm = wide && adm;
+  const inlineApp = wideAdm && sheet?.type === 'application';
   let body;
   let fabEl = null;
   if (adm === 'stats' && tab === 'overview') {
@@ -478,7 +495,7 @@ function Register() {
       />
     );
   } else if (adm && tab === 'overview') {
-    body = <Admissions apps={apps} error={appsError} dups={dups} onCsv={() => { download(`admissions-${todayISO()}.csv`, toCsv(applicationsCsvRows(apps))); flash(`Saved ${apps.length} applications as a spreadsheet file`); }} onRetry={loadApps} onBack={() => setAdm(false)} onOpen={(id) => setSheet({ type: 'application', id })} onMenu={(id) => setSheet({ type: 'amenu', id })} onFilters={() => setSheet({ type: 'admfilters' })} filters={admFilters} onBulk={bulkApps} flash={flash} />;
+    body = <Admissions apps={apps} error={appsError} dups={dups} onCsv={() => { download(`admissions-${todayISO()}.csv`, toCsv(applicationsCsvRows(apps))); flash(`Saved ${apps.length} applications as a spreadsheet file`); }} onRetry={loadApps} onBack={() => setAdm(false)} onOpen={(id) => setSheet({ type: 'application', id })} onMenu={(id) => setSheet({ type: 'amenu', id })} onFilters={() => setSheet({ type: 'admfilters' })} filters={admFilters} onBulk={bulkApps} flash={flash} detail={wideAdm ? null : undefined} activeId={inlineApp ? sheet.id : null} />;
   } else if (tab === 'search') {
     body = (
       <Search
@@ -705,7 +722,7 @@ function Register() {
           for (const a of list) if (!(await patchApp(a.id, { deleted_at: new Date().toISOString() }))) return;
           setApps((cur) => cur.filter((x) => !sheet.ids.includes(x.id)));
           refreshDelApps();
-          flash(`${list.length} application${list.length === 1 ? '' : 's'} deleted`);
+          flash(`${list.length} application${list.length === 1 ? '' : 's'} deleted`, { label: 'Undo', onClick: () => undoApps(list.map((x) => x.id)) });
           sheet.done?.();
           close();
         }}
@@ -742,6 +759,7 @@ function Register() {
         app={a}
         dup={dups.has(a.id)}
         startConfirm={sheet.confirm}
+        inline={inlineApp}
         onClose={closeBack}
         onStatus={(st) => patchApp(a.id, { status: st })}
         onNote={(t) => patchApp(a.id, { notes: t })}
@@ -751,7 +769,7 @@ function Register() {
           if (ok) {
             setApps((list) => list.filter((x) => x.id !== a.id));
             closeBack();
-            flash('Application deleted');
+            flash('Application deleted', { label: 'Undo', onClick: () => undoApps([a.id]) });
             refreshDelApps();
           }
           return ok;
@@ -1105,6 +1123,8 @@ function Register() {
     );
   }
 
+  if (inlineApp && body) body = cloneElement(body, { detail: sheetEl });
+
   return (
     <div className={'app' + (onPhone && tabIndex >= 0 && !batchId && !adm ? ' swipeable' : '')} ref={setAppEl}>
       {locked && lockCfg && (
@@ -1147,7 +1167,8 @@ function Register() {
         </button>
       </nav>
 
-      <Leaving>{sheetEl}</Leaving>
+      <Leaving>{inlineApp ? null : sheetEl}</Leaving>
+      <ConfirmHost />
       {sheet?.type === 'report' && (
         <Report
           view={view}
