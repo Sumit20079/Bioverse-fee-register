@@ -23,6 +23,14 @@ export async function loadSettings() {
   return { ...DEFAULT_SETTINGS, ...(data || {}), message: data?.message || '' };
 }
 
+// Stop sending the teacher's own updates and backups to Telegram. A fresh private link is made, so the old one can't reconnect.
+export async function disconnectTeacher() {
+  const token = crypto.randomUUID().replace(/-/g, '');
+  const { data, error } = await supabase.from('reminder_settings').update({ teacher_chat_id: null, teacher_token: token }).not('owner_id', 'is', null).select('teacher_token').maybeSingle();
+  if (error) throw error;
+  return data?.teacher_token || token;
+}
+
 export async function saveSettings(s) {
   const { data: u } = await supabase.auth.getUser();
   const row = { owner_id: u.user.id, mode: s.mode, day: Number(s.day), every_days: Number(s.every_days), message: s.message.trim() || null, receipts: s.receipts !== false, warn_days: Number(s.warn_days) || 0, summary: !!s.summary, notify_connect: s.notify_connect !== false, updated_at: new Date().toISOString() };
