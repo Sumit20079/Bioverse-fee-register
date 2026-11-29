@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import { useMemo, useState } from 'react';
 import SettingsBtn from './SettingsBtn';
 import { Icon } from './Icons';
@@ -193,6 +194,7 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
               const info = (
                 <>
                   <span className="adm-top">
+                    <Avatar name={a.student_name} size={36} />
                     <b className="adm-name">{a.student_name}</b>
                     <span className={`adm-status ${a.status}`}>{STATUS_LABEL[a.status]}</span>
                   </span>
@@ -239,9 +241,10 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
               );
             })}
             {rows.length === 0 && (
-              <p className="muted" style={{ textAlign: 'center', padding: '28px 0' }}>
-                {apps.length === 0 ? 'No applications yet. When someone fills in the admission form, it shows up here.' : 'No applicants match these filters.'}
-              </p>
+              <div className="card empty" style={{ margin: 0 }}>
+                <span className="empty-ic" aria-hidden="true">{apps.length === 0 ? <Icon.Form /> : <Icon.Search />}</span>
+                <p>{apps.length === 0 ? 'No applications yet. When someone fills in the admission form, it shows up here.' : 'No applicants match these filters.'}</p>
+              </div>
             )}
           </div>
         </>

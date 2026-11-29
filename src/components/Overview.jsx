@@ -11,6 +11,7 @@ import { useHoldMenu } from '../lib/useHoldMenu';
 export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, onNewBatch, onImport, onReport, onBackup, onRestoreFile, onTrash, onAppearance, trashCount, onSignOut, onAdmissions, onAdmissionStats, onPaid, onDue, newApps, onBatchMenu }) {
   const hold = useHoldMenu((batch) => onBatchMenu?.(batch));
   const shownCollected = useCountUp(view.collected);
+  const pct = view.expected > 0 ? Math.min(100, Math.round((view.collected / view.expected) * 100)) : 0;
 
   return (
     <>
@@ -40,6 +41,9 @@ export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, o
           </div>
           <Donut collected={view.collected} pending={view.pending} />
         </div>
+        <div className="hero-bar" role="img" aria-label={`${pct}% of this month's fees collected`}>
+          <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+        </div>
         <div className="stats">
           <button type="button" className="stat-link" onClick={onPaid} disabled={!view.paidCount} aria-label={`${view.paidCount} paid. Show who.`}>
             {view.paidCount} paid
@@ -60,6 +64,7 @@ export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, o
 
       {view.batches.length === 0 ? (
         <div className="card empty" style={{ marginInline: 20 }}>
+                    <span className="empty-ic" aria-hidden="true"><Icon.Home /></span>
           <p>No batches yet. Create one with its monthly fee, then add students.</p>
           <button className="sbtn primary" onClick={onNewBatch}>
             <Icon.Plus /> New batch

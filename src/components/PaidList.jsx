@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import Sheet from './Sheet';
 import { dateLabel } from '../lib/dates';
 import { rupees } from '../lib/format';
@@ -15,13 +16,16 @@ export default function PaidList({ title, view, onOpen, onClose }) {
         <div className="stack" style={{ gap: 10 }}>
           {rows.map(({ student, payment, batch }) => (
             <div key={student.id} className="card adm-card">
-              <button className="adm-open" onClick={() => onOpen(student)}>
+              <button className="adm-open withav" onClick={() => onOpen(student)}>
+                <Avatar name={student.name} />
+                <span className="adm-text">
                 <span className="adm-top">
                   <b className="adm-name">{student.name}</b>
                   {payment && <span className="adm-status enrolled">{rupees(payment.amount)}</span>}
                 </span>
                 <span className="adm-meta">
                   {batch.name}{payment ? ` · Paid ${dateLabel(payment.paid_on)}` : ''}
+                </span>
                 </span>
               </button>
             </div>

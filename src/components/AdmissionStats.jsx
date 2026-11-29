@@ -35,6 +35,7 @@ export default function AdmissionStats({ apps, error, filters, onFilter, onClear
 
       {apps && apps.length === 0 && (
         <div className="card empty" style={{ marginInline: 20, marginTop: 12 }}>
+          <span className="empty-ic" aria-hidden="true"><Icon.Chart /></span>
           <p>No applications yet. Stats appear here once students start applying.</p>
         </div>
       )}
