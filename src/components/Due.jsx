@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import SettingsBtn from './SettingsBtn';
 import { useMemo, useState } from 'react';
 import MonthNav from './MonthNav';
@@ -103,6 +104,7 @@ export default function Due({ list, batches, month, setMonth, onPay, tg, claimed
 
       {items.length === 0 ? (
         <div className="card empty" style={{ marginInline: 20, marginTop: 12 }}>
+          <span className="empty-ic" aria-hidden="true"><Icon.Check /></span>
           <p>Everyone is paid up. Nothing to chase.</p>
         </div>
       ) : wide ? (
@@ -123,6 +125,7 @@ export default function Due({ list, batches, month, setMonth, onPay, tg, claimed
               {items.map((it, i) => (
                 <tr key={it.d.student.id} className="rise" style={{ '--i': i }}>
                   <td>
+                    <Avatar name={it.d.student.name} size={32} />
                     <b>{it.d.student.name}</b>
                     {claimed?.has(it.d.student.id) && <span className="tgbadge claim" style={{ marginLeft: 8 }}>Claims paid</span>}
                     {tg?.get(it.d.student.id) > 0 && <span className="tgbadge" style={{ marginLeft: 8 }}>On Telegram</span>}
@@ -145,7 +148,10 @@ export default function Due({ list, batches, month, setMonth, onPay, tg, claimed
             <div className="due-row rise" style={{ '--i': i }} key={it.d.student.id}>
               <div className="top">
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 600 }}>{it.d.student.name}</div>
+                  <div style={{ fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Avatar name={it.d.student.name} size={32} />
+                    {it.d.student.name}
+                  </div>
                   <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{it.d.batch.name}</div>
                   {claimed?.has(it.d.student.id) && <span className="tgbadge claim">Claims paid</span>}
                   {tg?.get(it.d.student.id) > 0 && <span className="tgbadge">On Telegram</span>}

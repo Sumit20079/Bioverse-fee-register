@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import SettingsBtn from './SettingsBtn';
 import { useMemo, useState } from 'react';
 import { Icon } from './Icons';
@@ -51,6 +52,7 @@ export default function Search({ students, batches, dues, onOpen }) {
         <p className="muted" style={{ padding: '4px 20px' }}>Type part of a name, a phone number, or a batch name.</p>
       ) : hits.length === 0 ? (
         <div className="card empty" style={{ marginInline: 20 }}>
+          <span className="empty-ic" aria-hidden="true"><Icon.Search /></span>
           <p>No student matches “{q.trim()}”.</p>
         </div>
       ) : (
@@ -59,6 +61,7 @@ export default function Search({ students, batches, dues, onOpen }) {
             const due = dueBy.get(s.id);
             return (
               <div className="row" key={s.id}>
+                <Avatar name={s.name} />
                 <button className="who" onClick={() => onOpen(s)} aria-label={`Open ${s.name}`}>
                   <div className="n">
                     {s.name}

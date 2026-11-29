@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import { useEffect, useRef, useState } from 'react';
 import { useCountUp } from '../lib/useCountUp';
 import MonthNav from './MonthNav';
@@ -142,6 +143,7 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
 
       {rows.length === 0 ? (
         <div className="card empty" style={{ marginInline: 20 }}>
+          <span className="empty-ic" aria-hidden="true"><Icon.List /></span>
           <p>{v.total === 0 ? 'No students in this batch yet.' : 'Nobody here for this filter.'}</p>
           {v.total === 0 && (
             <button className="sbtn primary" onClick={onAddStudent}>
@@ -186,6 +188,7 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
                     </td>
                   )}
                   <td>
+                    <Avatar name={student.name} size={32} />
                     {selecting ? (
                       <b>{student.name}</b>
                     ) : (
@@ -240,6 +243,7 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
             return selecting ? (
               <label className={'row sel rise' + (picked.has(student.id) ? ' picked' : '')} style={{ '--i': i }} key={student.id}>
                 <input type="checkbox" checked={picked.has(student.id)} onChange={() => toggle(student.id)} />
+                <Avatar name={student.name} />
                 <span className="who">
                   <span className="n">{student.name}</span>
                   <span className="d">{detail(row)}</span>
@@ -247,6 +251,7 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
               </label>
             ) : (
               <div className="row rise" style={{ '--i': i }} key={student.id} {...hold(student)}>
+                <Avatar name={student.name} />
                 <button className="who" onClick={() => onEditStudent(student)} aria-label={`Edit ${student.name}`}>
                   <div className="n">{student.name}</div>
                   <div className="d">{detail(row)}</div>

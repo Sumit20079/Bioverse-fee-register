@@ -23,6 +23,7 @@ export default function Batches({ view, onOpenBatch, onEditBatch, onNewBatch, on
 
       {view.batches.length === 0 ? (
         <div className="card empty" style={{ marginInline: 20, marginTop: 12 }}>
+          <span className="empty-ic" aria-hidden="true"><Icon.Home /></span>
           <p>No batches yet. Each batch has its own monthly fee, so create one per class or timing.</p>
         </div>
       ) : (

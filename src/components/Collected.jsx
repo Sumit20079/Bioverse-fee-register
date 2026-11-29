@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import SettingsBtn from './SettingsBtn';
 import { useMemo, useState } from 'react';
 import { Icon } from './Icons';
@@ -129,12 +130,14 @@ export default function Collected({ data, onOpen }) {
       </div>
       {s.rows.length === 0 ? (
         <div className="card empty" style={{ marginInline: 20 }}>
+          <span className="empty-ic" aria-hidden="true"><Icon.Rupee /></span>
           <p>Nothing collected {empty}{batchName ? ` in ${batchName}` : ''}.</p>
         </div>
       ) : (
         <div className="list" key={`p-${motionKey}`}>
           {s.rows.slice(0, shown).map((r, i) => (
             <button className="row bybatch rise" style={{ '--i': i }} key={r.payment.id} onClick={() => onOpen(r.student, r.payment.month)}>
+              <Avatar name={r.student.name} />
               <span className="who">
                 <span className="n">{r.student.name}</span>
                 <span className="d">
