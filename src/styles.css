@@ -542,9 +542,9 @@ input.bright::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; 
 .head .navpair .sbtn { height: 44px; }
 /* three header buttons need to fit beside the title on phones */
 @media (max-width: 899px) {
-  .head { gap: 8px; }
+  .head { gap: 8px; flex-wrap: wrap; }
   .head h1 { font-size: 24px; white-space: nowrap; }
-  .head .navpair { gap: 6px; flex: none; }
+  .head .navpair { gap: 6px; flex: none; margin-left: auto; }
   .head .navpair .iconbtn { width: 40px; height: 40px; }
 }
 
@@ -854,8 +854,6 @@ td .avatar { margin-right: 10px; vertical-align: middle; }
 .hero-bar .bar { flex: 1; height: 10px; }
 .hero-bar .bar > i { transform-origin: left; animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
 .hero-bar span { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hero .big { font-size: 46px; letter-spacing: -1.4px; }
-.hero .label { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
 
 .empty { padding: 34px 20px; }
 .empty-ic {
@@ -874,7 +872,6 @@ input[type='checkbox']:checked { animation: tickpop 0.28s cubic-bezier(0.2, 0.8,
 
 /* typography: tighter, clearer hierarchy */
 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-.head h1 { font-size: 28px; letter-spacing: -0.6px; line-height: 1.15; }
 .kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
 .section-title { padding: 26px 20px 12px; }
 .section-title h2 { font-size: 17px; letter-spacing: -0.2px; }
@@ -914,3 +911,5 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
   .inl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 }
 @media (max-width: 899px) { .adm-pane { display: none; } }
+
+.head h1 { letter-spacing: -0.5px; line-height: 1.15; }
