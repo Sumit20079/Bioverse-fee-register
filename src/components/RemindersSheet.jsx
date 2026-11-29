@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Sheet from './Sheet';
 import { DEFAULT_REMINDER, fillTemplate } from '../lib/format';
-import { loadLinked, loadSettings, saveSettings, sendNow, teacherLink } from '../lib/telegram';
+import { disconnectTeacher, loadLinked, loadSettings, saveSettings, sendNow, teacherLink } from '../lib/telegram';
 
 const MODES = [
   ['manual', 'Only when I tap'],
@@ -76,6 +76,18 @@ export default function RemindersSheet({ onClose, onChanged, flash }) {
       else flash('Couldn’t make the link. Is the database updated?');
     } catch (e) {
       flash(`Couldn’t connect: ${e.message}`);
+    }
+    setBusy(false);
+  };
+  const disconnectMe = async () => {
+    if (!window.confirm('Disconnect your Telegram? You will stop getting updates and the nightly backup there.')) return;
+    setBusy(true);
+    try {
+      const token = await disconnectTeacher();
+      set({ teacher_chat_id: null, teacher_token: token });
+      flash('Telegram disconnected');
+    } catch (e) {
+      flash(`Couldn’t disconnect: ${e.message}`);
     }
     setBusy(false);
   };
@@ -183,6 +195,9 @@ export default function RemindersSheet({ onClose, onChanged, flash }) {
                   <input type="checkbox" checked={!!s.summary} onChange={(e) => set({ summary: e.target.checked })} />
                   <span>Send me last month’s summary on the 1st</span>
                 </label>
+                <button className="btn secondary" type="button" disabled={busy} onClick={disconnectMe} style={{ marginTop: 10 }}>
+                  Disconnect my Telegram
+                </button>
               </>
             )}
           </div>
