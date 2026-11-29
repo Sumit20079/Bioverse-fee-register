@@ -1,3 +1,4 @@
+import SwipeRow from './SwipeRow';
 import Avatar from './Avatar';
 import { useEffect, useRef, useState } from 'react';
 import { useCountUp } from '../lib/useCountUp';
@@ -250,17 +251,23 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
                 </span>
               </label>
             ) : (
-              <div className="row rise" style={{ '--i': i }} key={student.id} {...hold(student)}>
-                <Avatar name={student.name} />
-                <button className="who" onClick={() => onEditStudent(student)} aria-label={`Edit ${student.name}`}>
-                  <div className="n">{student.name}</div>
-                  <div className="d">{detail(row)}</div>
-                </button>
-                <StatusPill status={status} name={student.name} onClick={() => onPay(student, month)} />
-                <button type="button" className="iconbtn plain" aria-label={`More actions for ${student.name}`} onClick={() => openMenu(student)}>
-                  <Icon.Dots />
-                </button>
-              </div>
+              <SwipeRow
+                key={student.id}
+                right={{ label: status === 'paid' ? 'Paid ✓' : 'Mark paid', disabled: status === 'paid', run: () => onPay(student, month) }}
+                left={{ label: 'More', run: () => openMenu(student) }}
+              >
+                <div className="row rise" style={{ '--i': i }} {...hold(student)}>
+                  <Avatar name={student.name} />
+                  <button className="who" onClick={() => onEditStudent(student)} aria-label={`Edit ${student.name}`}>
+                    <div className="n">{student.name}</div>
+                    <div className="d">{detail(row)}</div>
+                  </button>
+                  <StatusPill status={status} name={student.name} onClick={() => onPay(student, month)} />
+                  <button type="button" className="iconbtn plain" aria-label={`More actions for ${student.name}`} onClick={() => openMenu(student)}>
+                    <Icon.Dots />
+                  </button>
+                </div>
+              </SwipeRow>
             );
           })}
         </div>

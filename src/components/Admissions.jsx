@@ -61,7 +61,7 @@ function Skeleton() {
   );
 }
 
-export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, onOpen, onMenu, onFilters, filters, onBulk, flash }) {
+export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, onOpen, onMenu, onFilters, filters, onBulk, flash, detail, activeId }) {
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [selecting, setSelecting] = useState(false);
@@ -186,6 +186,7 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
             )}
           </div>
 
+          <div className={detail !== undefined ? 'adm-split' : undefined}>
           <div className="stack pad adm-list">
             {rows.map((a) => {
               const mp = mainParent(a);
@@ -222,7 +223,7 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
                 );
               }
               return (
-                <div key={a.id} className="card adm-card" {...hold(a)}>
+                <div key={a.id} className={'card adm-card' + (activeId === a.id ? ' active' : '')} {...hold(a)}>
                   <button className="adm-open" onClick={() => onOpen(a.id)}>
                     {info}
                   </button>
@@ -246,6 +247,17 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
                 <p>{apps.length === 0 ? 'No applications yet. When someone fills in the admission form, it shows up here.' : 'No applicants match these filters.'}</p>
               </div>
             )}
+          </div>
+          {detail !== undefined && (
+            <aside className="adm-pane" aria-label="Applicant details">
+              {detail || (
+                <div className="card empty" style={{ margin: 0 }}>
+                  <span className="empty-ic" aria-hidden="true"><Icon.Form /></span>
+                  <p>Pick an applicant on the left to see their details here.</p>
+                </div>
+              )}
+            </aside>
+          )}
           </div>
         </>
       )}

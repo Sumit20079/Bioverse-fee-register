@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Sheet from './Sheet';
 import { DEFAULT_REMINDER, fillTemplate } from '../lib/format';
+import { askConfirm } from '../lib/confirm';
 import { disconnectTeacher, loadLinked, loadSettings, saveSettings, sendNow, teacherLink } from '../lib/telegram';
 
 const MODES = [
@@ -80,7 +81,7 @@ export default function RemindersSheet({ onClose, onChanged, flash }) {
     setBusy(false);
   };
   const disconnectMe = async () => {
-    if (!window.confirm('Disconnect your Telegram? You will stop getting updates and the nightly backup there.')) return;
+    if (!(await askConfirm({ title: 'Disconnect your Telegram?', body: 'You will stop getting updates and the nightly backup there. You can connect again any time.', yes: 'Disconnect', danger: true }))) return;
     setBusy(true);
     try {
       const token = await disconnectTeacher();
