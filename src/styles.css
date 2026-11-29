@@ -882,3 +882,6 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .row .who .d, .batch-card .meta { line-height: 1.4; }
 .stack.pad.batch-grid { gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .empty-ic { animation: none; } }
+.exam-row { display: flex; align-items: center; gap: 4px; }
+.exam-row .thread-head { flex: 1; min-width: 0; }
+.exam-row .iconbtn { color: var(--danger); }

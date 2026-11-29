@@ -1,3 +1,4 @@
+import { Icon } from './Icons';
 import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
 import { createExam, deleteExam, getResultsAuto, loadExams, loadMarks, loadMarksFor, saveMarks, sendResults, setResultsAuto } from '../lib/exams';
@@ -56,6 +57,17 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
     setBusy(false);
   };
 
+  const removeFromList = async (e) => {
+    if (!window.confirm(`Delete “${e.name}” and all its marks?`)) return;
+    try {
+      await deleteExam(e.id);
+      flash('Test deleted');
+      await load();
+    } catch (err2) {
+      flash(`Couldn’t delete: ${err2.message}`);
+    }
+  };
+
   if (open) {
     return <Entry exam={open} batch={batch} students={students} auto={auto} flash={flash} onClose={onClose} onBack={() => { setOpen(null); load(); }} />;
   }
@@ -109,14 +121,19 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
       {exams?.map((e) => {
         const st = stats[e.id];
         return (
-          <button key={e.id} type="button" className="thread-head thread" style={{ display: 'flex', width: '100%' }} onClick={() => setOpen(e)}>
-            <span>
-              <b>{e.name}</b> <small>· {dateLabel(e.held_on)}</small>
-              <small>
-                Out of {num(e.total)} · {st?.count ? `${st.count} marked · average ${num(st.average)} · highest ${num(st.highest)}` : 'no marks yet'}
-              </small>
-            </span>
-          </button>
+          <div key={e.id} className="exam-row">
+            <button type="button" className="thread-head thread" style={{ display: 'flex', width: '100%' }} onClick={() => setOpen(e)}>
+              <span>
+                <b>{e.name}</b> <small>· {dateLabel(e.held_on)}</small>
+                <small>
+                  Out of {num(e.total)} · {st?.count ? `${st.count} marked · average ${num(st.average)} · highest ${num(st.highest)}` : 'no marks yet'}
+                </small>
+              </span>
+            </button>
+            <button type="button" className="iconbtn plain" aria-label={`Delete ${e.name}`} onClick={() => removeFromList(e)}>
+              <Icon.Trash />
+            </button>
+          </div>
         );
       })}
     </Sheet>
