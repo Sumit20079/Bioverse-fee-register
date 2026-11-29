@@ -115,12 +115,9 @@ export default async function handler(req, res) {
       return ok(res);
     }
     const m = text.match(/^\/start(?:\s+(\w+))?/i);
-    if (m && m[1] && m[1].startsWith('tch')) {
-      const [row] = await db('GET', `reminder_settings?select=owner_id&teacher_token=eq.${m[1]}`);
-      if (!row) {
-        await sendTelegram(chatId, 'This link is not valid any more. Open Settings → Telegram reminders in the app for a fresh one.');
-        return ok(res);
-      }
+    // The teacher's own link carries the teacher_token (a plain 32-character code, no prefix). Check it first; anything else is a parent link.
+    const [row] = m && m[1] ? await db('GET', `reminder_settings?select=owner_id&teacher_token=eq.${m[1]}`) : [];
+    if (row) {
       await db('PATCH', `reminder_settings?owner_id=eq.${row.owner_id}`, { teacher_chat_id: chatId });
       await sendTelegram(chatId, 'Connected as the teacher. You will get updates here: when a parent connects, parent messages, payment claims, and the monthly fee summary if you turned it on in the app.');
       return ok(res);
