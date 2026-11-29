@@ -798,3 +798,39 @@ input, textarea, [contenteditable],
 .rep-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-style: dotted; cursor: pointer; }
 .rep-link:disabled { text-decoration: none; cursor: default; }
 @media print { .rep-link { text-decoration: none; } }
+
+/* Admissions polish */
+.form-link.compact { margin: 8px 0 0; padding: 10px 14px; gap: 6px; }
+.form-link.compact .url { font-size: 15px; word-break: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form-link.compact .adm-call { margin-top: 0; }
+.form-link.compact .adm-call .sbtn { height: 38px; }
+.adm-searchrow { display: flex; align-items: center; gap: 8px; padding-right: 20px; }
+.adm-searchrow .searchbar { flex: 1; min-width: 0; }
+.filterbtn { position: relative; width: 48px; height: 48px; flex: none; border-radius: 24px; border: 1px solid var(--line); background: #fff; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); padding: 0; }
+.filterbtn.on { background: var(--primary-tint); border-color: var(--primary); color: var(--primary); }
+.filterbtn .fbadge { position: absolute; top: -4px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.adm-sub { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 2px; font-size: 14px; }
+.sbtn.more { flex: none; width: 44px; padding: 0; justify-content: center; }
+.adm-actions .sbtn.more { flex: none; }
+.adm-pick { flex-direction: row; align-items: flex-start; gap: 12px; cursor: pointer; }
+.adm-pick input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--primary); }
+.adm-pick .adm-open { flex: 1; min-width: 0; }
+.adm-pick.picked { border-color: var(--primary); background: var(--primary-tint); }
+.ptr { overflow: hidden; display: flex; align-items: flex-end; justify-content: center; font-size: 13px; color: var(--muted); transition: height 0.18s ease; }
+.ptr span { padding-bottom: 6px; }
+.ptr.busy span { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
+.skel i { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 40%, transparent) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.skel i.l1 { width: 55%; height: 18px; }
+.skel i.l2 { width: 85%; }
+.skel i.l3 { width: 40%; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.batch-card .top-r { display: inline-flex; align-items: center; gap: 2px; }
+.batch-card .top-r .iconbtn { width: 40px; height: 40px; }
+.row .iconbtn.plain { width: 40px; height: 40px; }
+td.act .iconbtn.plain { width: 36px; height: 36px; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .skel i, .ptr.busy span { animation: none; } }
+
+.selbar.two { flex-direction: column; align-items: stretch; gap: 8px; }
+.selbar.two .selrow { display: flex; align-items: center; gap: 8px; }
+.selbar.two .selrow.acts .sbtn { flex: 1; justify-content: center; padding-inline: 8px; }

@@ -85,7 +85,20 @@ export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, o
                     {rupees(feeFor(v.batch, month))} / month · {v.total} student{v.total === 1 ? '' : 's'}
                   </div>
                 </div>
-                <Icon.Right />
+                <span className="top-r">
+                  <button
+                    type="button"
+                    className="iconbtn plain"
+                    aria-label={`More actions for ${v.batch.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onBatchMenu?.(v.batch);
+                    }}
+                  >
+                    <Icon.Dots />
+                  </button>
+                  <Icon.Right />
+                </span>
               </div>
               <div className="progress">
                 <i style={{ width: `${v.total ? (v.paidCount / v.total) * 100 : 0}%` }} />

@@ -14,7 +14,7 @@ import PaidList from './components/PaidList';
 import ApplicationSheet from './components/ApplicationSheet';
 import ApplicationEdit from './components/ApplicationEdit';
 import EnrollSheet from './components/EnrollSheet';
-import { NO_FILTERS, STAT_FILTERS, STATUS_LABEL, filterApplications, statApps, loadAllApplications, loadApplications, loadDeletedApplications, restoreApplications, applicationsCsvRows, newApplicantCount, possibleDuplicates, purgeApplication, restoreApplication, studentFromApplication, updateApplication } from './lib/admissions';
+import { NO_FILTERS, STAT_FILTERS, STATUS_LABEL, counsellingPending, scholarshipPending, filterApplications, statApps, loadAllApplications, loadApplications, loadDeletedApplications, restoreApplications, applicationsCsvRows, newApplicantCount, possibleDuplicates, purgeApplication, restoreApplication, studentFromApplication, updateApplication } from './lib/admissions';
 import { backupNow, claimedStudents, finishClaim, loadLinked, sendReceipt, unreadCount } from './lib/telegram';
 import { currentMonth, longDateLabel, monthLabel, monthsBetween, todayISO } from './lib/dates';
 import { dueList, feeOn, monthView, staleSettled, withBatchMove, withFeeChange } from './lib/calc';
@@ -37,6 +37,8 @@ import Trash from './components/Trash';
 import StudentMenu from './components/StudentMenu';
 import BatchMenu from './components/BatchMenu';
 import ApplicationMenu from './components/ApplicationMenu';
+import AdmissionFilterSheet, { NO_ADM_FILTERS } from './components/AdmissionFilterSheet';
+import BulkDeleteApps from './components/BulkDeleteApps';
 import RestoreSheet from './components/RestoreSheet';
 import MoveSheet from './components/MoveSheet';
 import Leaving from './components/Leaving';
@@ -121,6 +123,7 @@ function Register() {
   const [tab, setTab] = useState('overview');
   const [batchId, setBatchId] = useState(null);
   const [batchFilter, setBatchFilter] = useState('all');
+  const [admFilters, setAdmFilters] = useState(NO_ADM_FILTERS);
   const openBatch = (id, filter = 'all') => {
     setBatchFilter(filter);
     setBatchId(id);
@@ -333,6 +336,16 @@ function Register() {
   const view = useMemo(() => (data ? monthView(data, month) : null), [data, month]);
   const dues = useMemo(() => (data ? dueList(data, month) : []), [data, month]);
 
+  // Several applicants at once (Admissions → Select). Status changes skip anyone already enrolled.
+  const bulkApps = async (kind, ids, done) => {
+    if (kind === 'delete') return setSheet({ type: 'adelmany', ids, done });
+    const targets = (apps || []).filter((a) => ids.includes(a.id) && a.status !== 'enrolled' && a.status !== kind);
+    for (const a of targets) if (!(await patchApp(a.id, { status: kind }))) return;
+    const skipped = ids.length - targets.length;
+    flash(`${targets.length} marked as ${STATUS_LABEL[kind].toLowerCase()}${skipped ? `. ${skipped} skipped (already ${kind === 'counselled' ? 'counselled or' : ''} enrolled)` : ''}`);
+    done?.();
+  };
+
   const loadApps = useCallback(async () => {
     if (isDemo) return;
     try {
@@ -465,7 +478,7 @@ function Register() {
       />
     );
   } else if (adm && tab === 'overview') {
-    body = <Admissions apps={apps} error={appsError} dups={dups} onCsv={() => { download(`admissions-${todayISO()}.csv`, toCsv(applicationsCsvRows(apps))); flash(`Saved ${apps.length} applications as a spreadsheet file`); }} onRetry={loadApps} onBack={() => setAdm(false)} onOpen={(id) => setSheet({ type: 'application', id })} onMenu={(id) => setSheet({ type: 'amenu', id })} flash={flash} />;
+    body = <Admissions apps={apps} error={appsError} dups={dups} onCsv={() => { download(`admissions-${todayISO()}.csv`, toCsv(applicationsCsvRows(apps))); flash(`Saved ${apps.length} applications as a spreadsheet file`); }} onRetry={loadApps} onBack={() => setAdm(false)} onOpen={(id) => setSheet({ type: 'application', id })} onMenu={(id) => setSheet({ type: 'amenu', id })} onFilters={() => setSheet({ type: 'admfilters' })} filters={admFilters} onBulk={bulkApps} flash={flash} />;
   } else if (tab === 'search') {
     body = (
       <Search
@@ -667,6 +680,35 @@ function Register() {
         apps={list}
         onOpen={(id) => setSheet({ type: 'application', id, back: sheet })}
         onClose={close}
+      />
+    );
+  } else if (sheet?.type === 'admfilters') {
+    const f = admFilters;
+    const matching = (apps || []).filter((a) => (!f.cls || a.class === f.cls) && (!f.loc || a.batch_location === f.loc) && (!f.follow || (f.follow === 'coun' ? counsellingPending(a) : scholarshipPending(a))));
+    sheetEl = (
+      <AdmissionFilterSheet
+        value={f}
+        shown={matching.length}
+        followCounts={{ coun: (apps || []).filter(counsellingPending).length, schol: (apps || []).filter(scholarshipPending).length }}
+        onChange={(patch) => setAdmFilters((x) => ({ ...x, ...patch }))}
+        onClear={() => setAdmFilters(NO_ADM_FILTERS)}
+        onClose={close}
+      />
+    );
+  } else if (sheet?.type === 'adelmany') {
+    const list = (apps || []).filter((a) => sheet.ids.includes(a.id));
+    sheetEl = (
+      <BulkDeleteApps
+        apps={list}
+        onClose={close}
+        onConfirm={async () => {
+          for (const a of list) if (!(await patchApp(a.id, { deleted_at: new Date().toISOString() }))) return;
+          setApps((cur) => cur.filter((x) => !sheet.ids.includes(x.id)));
+          refreshDelApps();
+          flash(`${list.length} application${list.length === 1 ? '' : 's'} deleted`);
+          sheet.done?.();
+          close();
+        }}
       />
     );
   } else if (sheet?.type === 'amenu') {

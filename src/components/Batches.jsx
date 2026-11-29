@@ -35,6 +35,9 @@ export default function Batches({ view, onOpenBatch, onEditBatch, onNewBatch, on
                   {rupees(v.batch.fee)} / month · {v.total} student{v.total === 1 ? '' : 's'}
                 </div>
               </button>
+              <button className="iconbtn plain" aria-label={`More actions for ${v.batch.name}`} onClick={() => onBatchMenu?.(v.batch)}>
+                <Icon.Dots />
+              </button>
               <button className="iconbtn" aria-label={`Edit ${v.batch.name}`} onClick={() => onEditBatch(v.batch)}>
                 <Icon.Pencil />
               </button>
