@@ -46,12 +46,12 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState(() => new Set());
   const wide = useWide();
-  const hold = useHoldMenu((student) =>
+  const openMenu = (student) =>
     onStudentMenu?.(student, () => {
       setSelecting(true);
       setPicked(new Set([student.id]));
-    }),
-  );
+    });
+  const hold = useHoldMenu(openMenu);
   const { batch } = v;
   const shownCollected = useCountUp(v.collected);
   const shownPending = useCountUp(v.pending);
@@ -222,6 +222,11 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
                           Mark paid
                         </button>
                       ))}
+                    {!selecting && (
+                      <button type="button" className="iconbtn plain" aria-label={`More actions for ${student.name}`} onClick={() => openMenu(student)}>
+                        <Icon.Dots />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -247,6 +252,9 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
                   <div className="d">{detail(row)}</div>
                 </button>
                 <StatusPill status={status} name={student.name} onClick={() => onPay(student, month)} />
+                <button type="button" className="iconbtn plain" aria-label={`More actions for ${student.name}`} onClick={() => openMenu(student)}>
+                  <Icon.Dots />
+                </button>
               </div>
             );
           })}
