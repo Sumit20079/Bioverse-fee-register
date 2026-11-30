@@ -7,6 +7,6 @@ export function lastBackupText(lb, now = new Date()) {
   const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000);
   const when = days <= 0 ? `today ${time}` : days === 1 ? `yesterday ${time}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
-  const where = [lb.saved ? 'Supabase ✓' : 'Supabase ✗', lb.sent ? 'Telegram ✓' : lb.telegram ? 'Telegram ✗' : 'Telegram not connected'].join(' · ');
+  const where = [lb.saved ? 'Supabase ✓' : 'Supabase ✗', lb.sent ? 'Telegram ✓' : lb.telegram_off ? 'Telegram off' : lb.telegram ? 'Telegram ✗' : 'Telegram not connected'].join(' · ');
   return `Last backup ${when} · ${size(lb.bytes || 0)} · ${where}`;
 }

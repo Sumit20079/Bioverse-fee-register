@@ -38,6 +38,13 @@ export async function saveSettings(s) {
   if (error) throw error;
 }
 
+// Backup choices: whether the nightly file goes to Telegram, and how many days Supabase keeps.
+export async function saveBackupSettings({ backup_telegram, backup_keep_days }) {
+  const { data: u } = await supabase.auth.getUser();
+  const { error } = await supabase.from('reminder_settings').update({ backup_telegram, backup_keep_days }).eq('owner_id', u.user.id);
+  if (error) throw error;
+}
+
 // The "Send now" button: the server sends to every connected parent who owes money.
 export async function sendNow() {
   const { data } = await supabase.auth.getSession();
