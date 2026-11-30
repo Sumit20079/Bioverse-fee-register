@@ -1,24 +1,30 @@
 import { Icon } from './Icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadSettings, saveBackupSettings } from '../lib/telegram';
 import { lastBackupText } from '../lib/backupInfo';
 import Sheet from './Sheet';
 
 export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, onAbout, onBackup, onRestore, onTrash, trashCount, isDemo, isGuest, onExitDemo, onSignOut, net, onSyncNow, onReminders, onAnnounce, onMessages, unread, onClaims, claims, onBackupNow }) {
   const [armed, setArmed] = useState(false);
+  const saveTimer = useRef(null);
+  const bref = useRef({ backup_telegram: true, backup_keep_days: 30 });
   const [lastBackup, setLastBackup] = useState(null);
   const [bset, setBset] = useState({ backup_telegram: true, backup_keep_days: 30 });
   const refreshBackup = () => loadSettings().then((s) => {
     setLastBackup(s.last_backup || null);
-    setBset({ backup_telegram: s.backup_telegram !== false, backup_keep_days: s.backup_keep_days || 30 });
+    bref.current = { backup_telegram: s.backup_telegram !== false, backup_keep_days: s.backup_keep_days || 30 };
+    setBset(bref.current);
   }).catch(() => {});
   const changeBackup = async (patch) => {
-    const next = { ...bset, ...patch };
+    const prev = bref.current;
+    const next = { ...prev, ...patch };
+    bref.current = next;
     setBset(next);
     try {
       await saveBackupSettings(next);
     } catch {
-      setBset(bset);
+      bref.current = prev;
+      setBset(prev);
     }
   };
   useEffect(() => {
@@ -51,17 +57,33 @@ export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, 
           <Row icon={Icon.Chat} title="Parent messages" sub={unread ? `${unread} unread` : 'What parents type to the bot'} onClick={onMessages} />
           <Row icon={Icon.Download} title="Nightly backup" sub={backupSub} onClick={async () => { await onBackupNow?.(); refreshBackup(); }} />
           <div className="backup-opts">
-            <label className="check">
-              <input type="checkbox" checked={bset.backup_telegram} onChange={(e) => changeBackup({ backup_telegram: e.target.checked })} />
-              <span>Send the backup file to my Telegram</span>
-            </label>
-            <div className="keeprow" role="group" aria-label="Days of backups to keep">
-              <span>Keep nightly copies for</span>
-              {[7, 14, 30, 60].map((d) => (
-                <button key={d} type="button" className={'chip' + (bset.backup_keep_days === d ? ' on' : '')} aria-pressed={bset.backup_keep_days === d} onClick={() => changeBackup({ backup_keep_days: d })}>
-                  {d} days
-                </button>
-              ))}
+            <div className="switchrow">
+              <div>
+                <b>Send to my Telegram</b>
+                <small>{bset.backup_telegram ? 'On: each night\u2019s file goes to your chat' : 'Off: only the private Supabase copy is kept'}</small>
+              </div>
+              <button type="button" role="switch" aria-checked={bset.backup_telegram} aria-label="Send the backup file to my Telegram" className={'switch' + (bset.backup_telegram ? ' on' : '')} onClick={() => changeBackup({ backup_telegram: !bset.backup_telegram })}>
+                <span className="knob" />
+              </button>
+            </div>
+            <div className="keepslider">
+              <div className="ks-top">
+                <span>Keep nightly copies for</span>
+                <b>{bset.backup_keep_days} {bset.backup_keep_days === 1 ? 'day' : 'days'}</b>
+              </div>
+              <input
+                type="range" min="1" max="60" step="1" value={bset.backup_keep_days}
+                aria-label="Days of backups to keep"
+                style={{ '--pct': `${((bset.backup_keep_days - 1) / 59) * 100}%` }}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  bref.current = { ...bref.current, backup_keep_days: v };
+                  setBset(bref.current);
+                  clearTimeout(saveTimer.current);
+                  saveTimer.current = setTimeout(() => changeBackup({ backup_keep_days: v }), 450);
+                }}
+              />
+              <div className="ks-scale"><span>1</span><span>15</span><span>30</span><span>45</span><span>60</span></div>
             </div>
             <p className="hint">The copy kept in Supabase is private to you. Telegram files stay in your chat until you delete them.</p>
           </div>
