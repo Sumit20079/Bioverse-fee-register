@@ -4,7 +4,7 @@
 // Each backup is saved in the private Supabase "backups" bucket (the last 30 days are kept) and sent to the
 // teacher's Telegram chat as a file. If anything fails, the teacher gets a message saying so.
 import { all, config, db, istNow, ok, ownerFromToken, sendTelegram } from './_lib.js';
-import { backupName, buildBackup, expiredNames, summaryLine } from './_backup.js';
+import { KEEP_DAYS, backupName, buildBackup, expiredNames, summaryLine } from './_backup.js';
 
 const storage = (path, init = {}) => {
   const { supaUrl, serviceKey } = config();
@@ -31,6 +31,8 @@ export async function backupOwner(owner, { date }) {
   const result = { saved: false, sent: false, line };
   const problems = [];
 
+  const [cfg] = await db('GET', `reminder_settings?select=teacher_chat_id,backup_telegram,backup_keep_days&owner_id=eq.${owner}`);
+  const keep = Number(cfg?.backup_keep_days) >= 7 ? Number(cfg.backup_keep_days) : KEEP_DAYS;
   const up = await storage(`object/backups/${owner}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-upsert': 'true' }, body: json });
   if (up.ok) result.saved = true;
   else problems.push(`Supabase ${up.status}: ${(await up.text()).slice(0, 120)}`);
@@ -38,7 +40,7 @@ export async function backupOwner(owner, { date }) {
   if (result.saved) {
     try {
       const ls = await storage(`object/list/backups`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefix: `${owner}/`, limit: 500, sortBy: { column: 'name', order: 'asc' } }) });
-      const old = expiredNames(((await ls.json()) || []).map((f) => f.name), date);
+      const old = expiredNames(((await ls.json()) || []).map((f) => f.name), date, keep);
       if (old.length) await storage('object/backups', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: old.map((n) => `${owner}/${n}`) }) });
       result.deletedOld = old.length;
     } catch (e) {
@@ -46,8 +48,7 @@ export async function backupOwner(owner, { date }) {
     }
   }
 
-  const [cfg] = await db('GET', `reminder_settings?select=teacher_chat_id&owner_id=eq.${owner}`);
-  if (cfg?.teacher_chat_id) {
+  if (cfg?.teacher_chat_id && cfg.backup_telegram !== false) {
     try {
       await sendFile(cfg.teacher_chat_id, name, json, `🗄 Backup ${date}\n${line}\nKeep this file. Restore it from Settings → Restore from backup.`);
       result.sent = true;
@@ -59,7 +60,7 @@ export async function backupOwner(owner, { date }) {
   if (problems.length) result.problems = problems;
   // Remember how it went so Settings can show "Last backup". Best effort: a missing column or row must never fail the backup.
   await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, {
-    last_backup: { at: new Date().toISOString(), name, bytes: Buffer.byteLength(json), line, saved: result.saved, sent: result.sent, telegram: Boolean(cfg?.teacher_chat_id), problems: problems.length },
+    last_backup: { at: new Date().toISOString(), name, bytes: Buffer.byteLength(json), line, saved: result.saved, sent: result.sent, telegram: Boolean(cfg?.teacher_chat_id), telegram_off: cfg?.backup_telegram === false, problems: problems.length },
   }).catch(() => {});
   return result;
 }

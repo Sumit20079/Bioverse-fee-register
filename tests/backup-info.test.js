@@ -12,6 +12,9 @@ describe('lastBackupText', () => {
     expect(t).toMatch(/244 KB/);
     expect(t).toMatch(/Supabase ✓ · Telegram ✓/);
   });
+  it('says Telegram is off when the teacher turned it off', () => {
+    expect(lastBackupText({ at: '2026-11-29T08:30:00', bytes: 2000, saved: true, sent: false, telegram: true, telegram_off: true }, now)).toMatch(/Telegram off/);
+  });
   it('flags a Telegram that is not connected, and a failed save', () => {
     expect(lastBackupText({ at: '2026-11-28T08:30:00', bytes: 2000, saved: true, sent: false, telegram: false }, now)).toMatch(/yesterday .*Telegram not connected/);
     expect(lastBackupText({ at: '2026-11-20T08:30:00', bytes: 2000, saved: false, sent: false, telegram: true }, now)).toMatch(/Supabase ✗ · Telegram ✗/);

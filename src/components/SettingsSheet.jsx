@@ -1,13 +1,26 @@
 import { Icon } from './Icons';
 import { useEffect, useState } from 'react';
-import { loadSettings } from '../lib/telegram';
+import { loadSettings, saveBackupSettings } from '../lib/telegram';
 import { lastBackupText } from '../lib/backupInfo';
 import Sheet from './Sheet';
 
 export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, onAbout, onBackup, onRestore, onTrash, trashCount, isDemo, isGuest, onExitDemo, onSignOut, net, onSyncNow, onReminders, onAnnounce, onMessages, unread, onClaims, claims, onBackupNow }) {
   const [armed, setArmed] = useState(false);
   const [lastBackup, setLastBackup] = useState(null);
-  const refreshBackup = () => loadSettings().then((s) => setLastBackup(s.last_backup || null)).catch(() => {});
+  const [bset, setBset] = useState({ backup_telegram: true, backup_keep_days: 30 });
+  const refreshBackup = () => loadSettings().then((s) => {
+    setLastBackup(s.last_backup || null);
+    setBset({ backup_telegram: s.backup_telegram !== false, backup_keep_days: s.backup_keep_days || 30 });
+  }).catch(() => {});
+  const changeBackup = async (patch) => {
+    const next = { ...bset, ...patch };
+    setBset(next);
+    try {
+      await saveBackupSettings(next);
+    } catch {
+      setBset(bset);
+    }
+  };
   useEffect(() => {
     if (!isDemo && !isGuest) refreshBackup();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,6 +50,21 @@ export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, 
           <Row icon={Icon.Chat} title="Payment claims" sub={claims ? `${claims} to check` : 'Parents who say they have paid'} onClick={onClaims} />
           <Row icon={Icon.Chat} title="Parent messages" sub={unread ? `${unread} unread` : 'What parents type to the bot'} onClick={onMessages} />
           <Row icon={Icon.Download} title="Nightly backup" sub={backupSub} onClick={async () => { await onBackupNow?.(); refreshBackup(); }} />
+          <div className="backup-opts">
+            <label className="check">
+              <input type="checkbox" checked={bset.backup_telegram} onChange={(e) => changeBackup({ backup_telegram: e.target.checked })} />
+              <span>Send the backup file to my Telegram</span>
+            </label>
+            <div className="keeprow" role="group" aria-label="Days of backups to keep">
+              <span>Keep nightly copies for</span>
+              {[7, 14, 30, 60].map((d) => (
+                <button key={d} type="button" className={'chip' + (bset.backup_keep_days === d ? ' on' : '')} aria-pressed={bset.backup_keep_days === d} onClick={() => changeBackup({ backup_keep_days: d })}>
+                  {d} days
+                </button>
+              ))}
+            </div>
+            <p className="hint">The copy kept in Supabase is private to you. Telegram files stay in your chat until you delete them.</p>
+          </div>
         </div>
       )}
       <div className="setgroup">

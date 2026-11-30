@@ -920,3 +920,17 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .thread-del { color: var(--danger); margin-right: 6px; }
 .bubble small { display: flex; align-items: center; gap: 10px; }
 .bubble-del { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 11px; color: var(--danger); opacity: 0.9; cursor: pointer; text-decoration: underline; }
+
+/* bottom bar: the Due badge sits on the icon's top-right corner instead of covering it */
+.nav button { position: relative; }
+.nav .badge { top: 3px; left: auto; right: calc(50% - 19px); margin: 0; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; }
+@media (min-width: 900px) { .nav .badge { position: static; margin: 0 0 0 auto; } }
+/* the + button slides away while scrolling down, back when scrolling up, so it never hides content */
+.fabwrap { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
+.fabwrap.away { transform: translate(-50%, 90px); opacity: 0; pointer-events: none; }
+@media (min-width: 900px) { .fabwrap.away { transform: translateY(90px); } }
+.backup-opts { padding: 4px 4px 8px; display: flex; flex-direction: column; gap: 10px; }
+.backup-opts .check { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.backup-opts .keeprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.backup-opts .keeprow > span { width: 100%; }
+.backup-opts .hint { font-size: 13px; margin: 0; }

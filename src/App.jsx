@@ -141,6 +141,19 @@ function Register() {
   const [month, setMonth] = useState(currentMonth());
   const [sheet, setSheet] = useState(null);
   const wide = useWide();
+  // The + button steps aside while scrolling down and returns on scrolling up, so it never covers what is underneath.
+  const [fabAway, setFabAway] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setFabAway(y > last && y > 80);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [unread, setUnread] = useState(0);
   const [unreadTick, setUnreadTick] = useState(0);
   useEffect(() => {
@@ -566,7 +579,7 @@ function Register() {
     );
     if (view.batches.length > 0)
       fabEl = (
-        <div className="fabwrap">
+        <div className={'fabwrap' + (fabAway ? ' away' : '')}>
           <button className="fab" aria-label="Add student" onClick={() => addStudent()}>
             <Icon.Plus width={24} height={24} strokeWidth={2} />
           </button>
@@ -1163,7 +1176,7 @@ function Register() {
         </button>
         <button className={tab === 'due' ? 'on' : ''} onClick={() => goTab('due')}>
           <Icon.Clock width={22} height={22} /> Due
-          {dues.length > 0 && <span className="badge" aria-label={`${dues.length} students due`}>{dues.length}</span>}
+          {dues.length > 0 && <span className="badge" aria-label={`${dues.length} students due`}>{dues.length > 99 ? '99+' : dues.length}</span>}
         </button>
       </nav>
 
