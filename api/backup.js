@@ -32,7 +32,7 @@ export async function backupOwner(owner, { date }) {
   const problems = [];
 
   const [cfg] = await db('GET', `reminder_settings?select=teacher_chat_id,backup_telegram,backup_keep_days,marksheets_sent&owner_id=eq.${owner}`);
-  const keep = Number(cfg?.backup_keep_days) >= 7 ? Number(cfg.backup_keep_days) : KEEP_DAYS;
+  const keep = Number(cfg?.backup_keep_days) >= 1 ? Number(cfg.backup_keep_days) : KEEP_DAYS;
   const up = await storage(`object/backups/${owner}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-upsert': 'true' }, body: json });
   if (up.ok) result.saved = true;
   else problems.push(`Supabase ${up.status}: ${(await up.text()).slice(0, 120)}`);
