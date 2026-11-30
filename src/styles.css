@@ -936,9 +936,9 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .backup-opts .hint { font-size: 13px; margin: 0; }
 
 /* backup options: switch + days slider */
-.backup-opts .switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 2px; }
-.backup-opts .switchrow b { display: block; font-size: 15px; font-weight: 600; }
-.backup-opts .switchrow small { display: block; font-size: 13px; opacity: .7; margin-top: 2px; }
+.backup-opts .bk-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0; }
+.backup-opts .bk-switch b { display: block; font-size: 15px; font-weight: 600; }
+.backup-opts .bk-switch small { display: block; font-size: 13px; opacity: .7; margin-top: 2px; }
 .switch { flex: none; position: relative; width: 56px; height: 32px; padding: 0; border-radius: 16px; border: 2px solid var(--field, #79747e); background: transparent; transition: background .2s, border-color .2s; }
 .switch .knob { position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--field, #79747e); transition: left .2s, width .2s, height .2s, margin-top .2s, background .2s; }
 .switch.on { background: var(--primary); border-color: var(--primary); }
@@ -955,3 +955,11 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .keepslider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: var(--primary); border: 4px solid var(--on-primary, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .keepslider input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--primary); border: 4px solid var(--on-primary, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .keepslider .ks-scale { display: flex; justify-content: space-between; font-size: 12px; opacity: .6; padding: 0 6px; }
+
+/* backup options sit in one card that lines up with the rows above */
+.backup-opts { background: var(--card); border-radius: 20px; padding: 16px 18px 14px; gap: 14px; margin-top: 4px; }
+.backup-opts .bk-switch { padding-bottom: 14px; border-bottom: 1px solid var(--line, rgba(0,0,0,.1)); }
+.keepslider { padding: 0 8px 0 4px; }
+.keepslider .ks-top { white-space: nowrap; }
+.keepslider .ks-scale { padding: 0 4px; }
+.backup-opts .hint { opacity: .75; }

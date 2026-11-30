@@ -57,7 +57,7 @@ export default function SettingsSheet({ onClose, onAppearance, onLock, lockCfg, 
           <Row icon={Icon.Chat} title="Parent messages" sub={unread ? `${unread} unread` : 'What parents type to the bot'} onClick={onMessages} />
           <Row icon={Icon.Download} title="Nightly backup" sub={backupSub} onClick={async () => { await onBackupNow?.(); refreshBackup(); }} />
           <div className="backup-opts">
-            <div className="switchrow">
+            <div className="bk-switch">
               <div>
                 <b>Send to my Telegram</b>
                 <small>{bset.backup_telegram ? 'On: each night\u2019s file goes to your chat' : 'Off: only the private Supabase copy is kept'}</small>
