@@ -15,6 +15,7 @@ import ApplicationSheet from './components/ApplicationSheet';
 import ApplicationEdit from './components/ApplicationEdit';
 import EnrollSheet from './components/EnrollSheet';
 import { NO_FILTERS, STAT_FILTERS, STATUS_LABEL, counsellingPending, scholarshipPending, filterApplications, statApps, loadAllApplications, loadApplications, loadDeletedApplications, restoreApplications, applicationsCsvRows, newApplicantCount, possibleDuplicates, purgeApplication, restoreApplication, studentFromApplication, updateApplication } from './lib/admissions';
+import { loadAllExams, restoreExams } from './lib/exams';
 import { backupNow, claimedStudents, finishClaim, loadLinked, sendReceipt, unreadCount } from './lib/telegram';
 import { currentMonth, longDateLabel, monthLabel, monthsBetween, todayISO } from './lib/dates';
 import { dueList, feeOn, monthView, staleSettled, withBatchMove, withFeeChange } from './lib/calc';
@@ -476,10 +477,14 @@ function Register() {
       try {
         if (navigator.onLine !== false) applications = await loadAllApplications();
       } catch {}
-      const out = { app: 'bioverse-fee-register', version: 2, exported_at: new Date().toISOString(), ...dump, ...(applications ? { applications } : {}) };
+      let testData = null;
+      try {
+        if (navigator.onLine !== false) testData = await loadAllExams();
+      } catch {}
+      const out = { app: 'bioverse-fee-register', version: 3, exported_at: new Date().toISOString(), ...dump, ...(applications ? { applications } : {}), ...(testData || {}) };
       download(`fee-register-backup-${todayISO()}.json`, JSON.stringify(out, null, 2), 'application/json');
       const base = `${dump.students.length} students, ${dump.payments.length} payments`;
-      flash(applications ? `Backup saved: ${base}, ${applications.length} applications` : `Backup saved: ${base}. Applications were left out (needs internet)`);
+      flash(applications ? `Backup saved: ${base}, ${applications.length} applications${testData ? `, ${testData.exams.length} tests` : ''}` : `Backup saved: ${base}. Applications and tests were left out (needs internet)`);
     } catch (e) {
       flash('Backup failed: ' + (e.message || e));
     }
@@ -976,6 +981,9 @@ function Register() {
           try {
             if (navigator.onLine !== false) cur.applications = await loadAllApplications();
           } catch {}
+          try {
+            if (navigator.onLine !== false) Object.assign(cur, await loadAllExams());
+          } catch {}
           return cur;
         }}
         onClose={closeBack}
@@ -985,12 +993,15 @@ function Register() {
               async () => {
                 await backend.restore(plan);
                 await restoreApplications(plan.applications || []);
+                if (plan.exams?.length || plan.marks?.length) await restoreExams(plan.exams, plan.marks);
                 if (plan.applications?.length) loadApps();
               },
               [
                 plan.students.length && `${plan.students.length} student${plan.students.length === 1 ? '' : 's'}`,
                 plan.payments.length && `${plan.payments.length} payment${plan.payments.length === 1 ? '' : 's'}`,
                 plan.applications?.length && `${plan.applications.length} application${plan.applications.length === 1 ? '' : 's'}`,
+                plan.exams?.length && `${plan.exams.length} test${plan.exams.length === 1 ? '' : 's'}`,
+                plan.marks?.length && `${plan.marks.length} mark${plan.marks.length === 1 ? '' : 's'}`,
               ].filter(Boolean).join(', ').replace(/^/, 'Restored ') ,
             ),
           )

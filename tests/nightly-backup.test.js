@@ -13,7 +13,7 @@ describe('nightly backup', () => {
   });
   it('names files by date and describes them', () => {
     expect(backupName('2026-11-24')).toBe('fee-register-backup-2026-11-24.json');
-    expect(summaryLine(buildBackup(data))).toBe('1 students, 0 payments, 1 applications');
+    expect(summaryLine(buildBackup(data))).toBe('1 students, 0 payments, 1 applications, 0 tests, 0 marks');
   });
   it('expires only our own files older than 30 days', () => {
     const names = ['fee-register-backup-2026-10-01.json', 'fee-register-backup-2026-10-24.json', 'fee-register-backup-2026-10-25.json', 'fee-register-backup-2026-11-23.json', 'notes.txt'];
