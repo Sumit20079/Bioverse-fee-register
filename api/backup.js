@@ -4,34 +4,34 @@
 // Each backup is saved in the private Supabase "backups" bucket (the last 30 days are kept) and sent to the
 // teacher's Telegram chat as a file. If anything fails, the teacher gets a message saying so.
 import { all, config, db, istNow, ok, ownerFromToken, sendTelegram } from './_lib.js';
-import { KEEP_DAYS, backupName, buildBackup, expiredNames, summaryLine } from './_backup.js';
+import { KEEP_DAYS, backupName, buildBackup, expiredNames, marksheetFileName, marksheetsToSend, summaryLine } from './_backup.js';
 
 const storage = (path, init = {}) => {
   const { supaUrl, serviceKey } = config();
   return fetch(`${supaUrl}/storage/v1/${path}`, { ...init, headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, ...(init.headers || {}) } });
 };
 
-async function sendFile(chatId, name, json, caption) {
+async function sendFile(chatId, name, content, caption, type = 'application/json') {
   const form = new FormData();
   form.append('chat_id', String(chatId));
   form.append('disable_notification', 'true');
   form.append('caption', caption);
-  form.append('document', new Blob([json], { type: 'application/json' }), name);
+  form.append('document', new Blob([content], { type }), name);
   const r = await fetch(`https://api.telegram.org/bot${config().botToken}/sendDocument`, { method: 'POST', body: form });
   const j = await r.json().catch(() => ({}));
   if (!j.ok) throw new Error(`Telegram: ${j.description || r.status}`);
 }
 
 export async function backupOwner(owner, { date }) {
-  const [batches, students, payments, applications] = await Promise.all(['batches', 'students', 'payments', 'applications'].map((t) => all(t, owner)));
-  const backup = buildBackup({ batches, students, payments, applications });
+  const [batches, students, payments, applications, exams, exam_marks] = await Promise.all(['batches', 'students', 'payments', 'applications', 'exams', 'exam_marks'].map((t) => all(t, owner)));
+  const backup = buildBackup({ batches, students, payments, applications, exams, exam_marks });
   const json = JSON.stringify(backup);
   const name = backupName(date);
   const line = summaryLine(backup);
   const result = { saved: false, sent: false, line };
   const problems = [];
 
-  const [cfg] = await db('GET', `reminder_settings?select=teacher_chat_id,backup_telegram,backup_keep_days&owner_id=eq.${owner}`);
+  const [cfg] = await db('GET', `reminder_settings?select=teacher_chat_id,backup_telegram,backup_keep_days,marksheets_sent&owner_id=eq.${owner}`);
   const keep = Number(cfg?.backup_keep_days) >= 7 ? Number(cfg.backup_keep_days) : KEEP_DAYS;
   const up = await storage(`object/backups/${owner}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-upsert': 'true' }, body: json });
   if (up.ok) result.saved = true;
@@ -55,12 +55,38 @@ export async function backupOwner(owner, { date }) {
     } catch (e) {
       problems.push(e.message);
     }
+    // Admission marksheet photos/PDFs: each file goes to Telegram once (a few per night, so a long list catches up over several nights).
+    try {
+      const { batch, left } = marksheetsToSend(applications, cfg.marksheets_sent);
+      const sentNow = [];
+      for (const a of batch) {
+        try {
+          const r = await storage(`object/marksheets/${a.marksheet_path}`);
+          if (!r.ok) throw new Error(`file not found (${r.status})`);
+          const buf = await r.arrayBuffer();
+          if (buf.byteLength > 20 * 1024 * 1024) {
+            problems.push(`Marksheet ${a.admission_id} is too big for Telegram`);
+            sentNow.push(a.marksheet_path); // a file that can never be sent is not retried every night
+            continue;
+          }
+          await sendFile(cfg.teacher_chat_id, marksheetFileName(a), buf, `📎 Marksheet · ${a.student_name} · ${a.admission_id}`, r.headers.get('content-type') || 'application/octet-stream');
+          sentNow.push(a.marksheet_path);
+        } catch (e) {
+          problems.push(`Marksheet ${a.admission_id}: ${e.message}`);
+        }
+      }
+      if (sentNow.length) await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { marksheets_sent: [...new Set([...(cfg.marksheets_sent || []), ...sentNow])] });
+      result.marksheetsSent = sentNow.length;
+      result.marksheetsLeft = left;
+    } catch (e) {
+      problems.push(`Marksheets: ${e.message}`);
+    }
     if (problems.length) await sendTelegram(cfg.teacher_chat_id, `⚠️ Tonight's backup had a problem:\n${problems.join('\n')}\n\nOpen the app → Settings → Download backup to save one by hand.`);
   }
   if (problems.length) result.problems = problems;
   // Remember how it went so Settings can show "Last backup". Best effort: a missing column or row must never fail the backup.
   await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, {
-    last_backup: { at: new Date().toISOString(), name, bytes: Buffer.byteLength(json), line, saved: result.saved, sent: result.sent, telegram: Boolean(cfg?.teacher_chat_id), telegram_off: cfg?.backup_telegram === false, problems: problems.length },
+    last_backup: { at: new Date().toISOString(), name, bytes: Buffer.byteLength(json), line, saved: result.saved, sent: result.sent, telegram: Boolean(cfg?.teacher_chat_id), telegram_off: cfg?.backup_telegram === false, marks_sent: result.marksheetsSent || 0, marks_left: result.marksheetsLeft || 0, problems: problems.length },
   }).catch(() => {});
   return result;
 }

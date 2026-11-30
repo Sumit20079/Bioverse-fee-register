@@ -12,7 +12,7 @@ export function parseBackup(text) {
     throw new Error('This file is not a Fee Register backup. Use a file from “Download backup”.');
   }
   // Backups made before admissions were included have no `applications` list (null = "not in this file").
-  return { batches: j.batches, students: j.students, payments: j.payments, applications: Array.isArray(j.applications) ? j.applications : null, exported_at: j.exported_at };
+  return { batches: j.batches, students: j.students, payments: j.payments, applications: Array.isArray(j.applications) ? j.applications : null, exams: Array.isArray(j.exams) ? j.exams : null, exam_marks: Array.isArray(j.exam_marks) ? j.exam_marks : null, exported_at: j.exported_at };
 }
 
 // `current` is everything in the database right now, including Recently deleted.
@@ -50,15 +50,36 @@ export function planRestore(file, current) {
       applications.push(a.student_id && !allStudents.has(a.student_id) ? { ...a, student_id: null } : a);
     }
   }
+  // Tests and their marks (older backups have none: null = "not in this file"). A test needs its batch, a mark needs its test and student.
+  const haveExams = current.exams ? have(current.exams) : null;
+  const haveMarks = current.exam_marks ? have(current.exam_marks) : null;
+  const exams = [];
+  const marks = [];
+  if (haveExams && file.exams) {
+    for (const e of file.exams) {
+      if (!e.id || haveExams.has(e.id)) continue;
+      if (allBatches.has(e.batch_id)) exams.push(e);
+      else skipped++;
+    }
+    const allExams = new Set([...haveExams, ...exams.map((e) => e.id)]);
+    for (const m of file.exam_marks || []) {
+      if (!m.id || (haveMarks && haveMarks.has(m.id))) continue;
+      if (allExams.has(m.exam_id) && allStudents.has(m.student_id)) marks.push(m);
+      else skipped++;
+    }
+  }
   return {
     batches,
     students,
     payments,
     applications,
+    exams,
+    marks,
+    testsInFile: file.exams ? file.exams.length : null,
     skipped,
     appsInFile: file.applications ? file.applications.length : null,
     appsUnchecked: !!file.applications && !haveApps,
     inFile: { batches: file.batches.length, students: file.students.length, payments: file.payments.length },
-    total: batches.length + students.length + payments.length + applications.length,
+    total: batches.length + students.length + payments.length + applications.length + exams.length + marks.length,
   };
 }

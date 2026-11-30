@@ -4,11 +4,29 @@ export const KEEP_DAYS = 30;
 export const backupName = (date) => `fee-register-backup-${date}.json`;
 
 // The same shape as Settings → Download backup, so Restore from backup reads it as it is.
-export function buildBackup({ batches, students, payments, applications }, now = new Date()) {
-  return { app: 'bioverse-fee-register', version: 2, exported_at: now.toISOString(), automatic: true, batches, students, payments, applications };
+export function buildBackup({ batches, students, payments, applications, exams = [], exam_marks = [] }, now = new Date()) {
+  return { app: 'bioverse-fee-register', version: 3, exported_at: now.toISOString(), automatic: true, batches, students, payments, applications, exams, exam_marks };
 }
 
-export const summaryLine = (b) => `${b.students.length} students, ${b.payments.length} payments, ${b.applications.length} applications`;
+export const summaryLine = (b) => {
+  const base = `${b.students.length} students, ${b.payments.length} payments, ${b.applications.length} applications`;
+  return b.exams ? `${base}, ${b.exams.length} tests, ${b.exam_marks.length} marks` : base;
+};
+
+// Marksheet files that have not been sent to Telegram yet, oldest application first. Each file is sent once;
+// `cap` keeps one night's run short, and anything left over goes the next night.
+export const MARKSHEETS_PER_RUN = 8;
+export function marksheetsToSend(applications, sent, cap = MARKSHEETS_PER_RUN) {
+  const done = new Set(sent || []);
+  const todo = (applications || []).filter((a) => a.marksheet_path && !done.has(a.marksheet_path));
+  return { batch: todo.slice(0, cap), left: Math.max(0, todo.length - cap) };
+}
+// "BV26-0001-Riya-Das.pdf": a name a person can recognise in Telegram.
+export function marksheetFileName(a) {
+  const ext = (/\.([A-Za-z0-9]{2,5})$/.exec(a.marksheet_path || '') || [])[1] || 'bin';
+  const who = String(a.student_name || 'student').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'student';
+  return `${a.admission_id || 'application'}-${who}.${ext.toLowerCase()}`;
+}
 
 // Which stored files are older than `keep` days (by the date in their name). Anything that isn't one of ours is left alone.
 export function expiredNames(names, today, keep = KEEP_DAYS) {

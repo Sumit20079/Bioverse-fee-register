@@ -8,5 +8,6 @@ export function lastBackupText(lb, now = new Date()) {
   const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000);
   const when = days <= 0 ? `today ${time}` : days === 1 ? `yesterday ${time}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
   const where = [lb.saved ? 'Supabase ✓' : 'Supabase ✗', lb.sent ? 'Telegram ✓' : lb.telegram_off ? 'Telegram off' : lb.telegram ? 'Telegram ✗' : 'Telegram not connected'].join(' · ');
-  return `Last backup ${when} · ${size(lb.bytes || 0)} · ${where}`;
+  const files = lb.marks_sent ? ` · ${lb.marks_sent} marksheet${lb.marks_sent === 1 ? '' : 's'} sent${lb.marks_left ? `, ${lb.marks_left} more tomorrow` : ''}` : lb.marks_left ? ` · ${lb.marks_left} marksheets to send tomorrow` : '';
+  return `Last backup ${when} · ${size(lb.bytes || 0)} · ${where}${files}`;
 }
