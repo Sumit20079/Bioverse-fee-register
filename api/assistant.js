@@ -3,7 +3,7 @@
 import { config, ok, ownerFromToken } from './_lib.js';
 import { helpDigest } from '../src/lib/assistant/help.js';
 
-const MODEL = () => process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const hits = new Map(); // owner -> recent request times (best effort; resets when the server restarts)
 const LIMIT = 40;
 const WINDOW = 60 * 60 * 1000;
@@ -64,7 +64,10 @@ export default async function handler(req, res) {
       }),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return ok(res, { error: j.error?.message ? `AI service said: ${j.error.message}`.slice(0, 200) : `AI service error ${r.status}` }, 502);
+    if (!r.ok) {
+      console.error('Gemini error', r.status, j.error?.message);
+      return ok(res, { error: r.status === 404 || /no longer available|not found/i.test(j.error?.message || '') ? 'The AI model needs updating. Please tell the developer.' : 'The AI service is not answering right now. Please try again in a moment.' }, 502);
+    }
     const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
     if (!text) return ok(res, { error: 'The AI gave no answer. Try rephrasing.' }, 502);
     return ok(res, { text });
