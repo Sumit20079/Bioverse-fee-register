@@ -200,7 +200,7 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
                     <span className={`adm-status ${a.status}`}>{STATUS_LABEL[a.status]}</span>
                   </span>
                   <span className="adm-line">
-                    Class {a.class} · {a.board} · {a.school}
+                    Class {a.class}{a.semester ? ` · Sem ${a.semester}` : ''} · {a.board} · {a.school}
                   </span>
                   <span className="adm-meta">
                     {a.batch_location} · {ago(a.created_at)} · {resultText(a)}

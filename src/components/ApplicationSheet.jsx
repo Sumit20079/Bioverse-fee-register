@@ -125,6 +125,7 @@ export default function ApplicationSheet({ app: a, dup, onClose, onStatus, onNot
         <h3>Student</h3>
         {rows([
           ['Class', a.class],
+          ['Semester', a.semester ? `${a.semester}${['st', 'nd', 'rd', 'th'][a.semester - 1]} semester` : ''],
           ['Gender', a.gender],
           ['Board', a.board],
           ['School', a.school],
