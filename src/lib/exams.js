@@ -77,7 +77,7 @@ export async function setResultsAuto(on) {
 async function allRows(table) {
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from(table).select('*').order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, from + 999);
+    const { data, error } = await supabase.from(table).select('*').order('id', { ascending: true }).range(from, from + 999);
     if (error) throw error;
     out.push(...data);
     if (data.length < 1000) break;

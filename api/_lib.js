@@ -40,7 +40,7 @@ export async function db(method, path, body, extra = {}) {
 export async function all(table, owner) {
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const rows = await db('GET', `${table}?select=*&owner_id=eq.${owner}&order=created_at.asc,id.asc`, undefined, { range: `${from}-${from + 999}`, 'range-unit': 'items' });
+    const rows = await db('GET', `${table}?select=*&owner_id=eq.${owner}&order=${table === 'exam_marks' ? '' : 'created_at.asc,'}id.asc`, undefined, { range: `${from}-${from + 999}`, 'range-unit': 'items' });
     out.push(...rows);
     if (rows.length < 1000) break;
   }
