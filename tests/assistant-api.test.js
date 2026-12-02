@@ -44,6 +44,7 @@ describe('assistant AI route', () => {
     expect(res.body.text).toBe('Use Mark paid.');
     const g = calls.find((c) => c.url.includes('generativelanguage'));
     expect(g.init.headers['x-goog-api-key']).toBe('gem');
+    expect(g.url).toContain('/models/gemini-3.5-flash-lite:generateContent');
     const body = JSON.parse(g.init.body);
     expect(body.systemInstruction.parts[0].text).toMatch(/December 2026/);
     expect(body.systemInstruction.parts[0].text).toMatch(/Part payments/);
@@ -64,7 +65,8 @@ describe('assistant AI route', () => {
     const res = mkRes();
     await handler(req({ question: 'anything' }), res);
     expect(res.code).toBe(502);
-    expect(res.body.error).toMatch(/quota/);
+    expect(res.body.error).toMatch(/not answering/);
+    expect(res.body.error).not.toMatch(/quota/);
   });
   it('limits one person to 40 questions an hour', async () => {
     globalThis.fetch = vi.fn(async (url) => (String(url).includes('/auth/v1/user') ? { ok: true, json: async () => ({ id: 'same-owner' }) } : { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) }));
