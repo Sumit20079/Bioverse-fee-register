@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Sheet from './Sheet';
 import { Icon } from './Icons';
 import { rupees } from '../lib/format';
-import { answer, SUGGESTIONS } from '../lib/assistant/engine';
-import { aiContext } from '../lib/assistant/context';
+import { answer, fromIntent, SUGGESTIONS } from '../lib/assistant/engine';
 import { askAI } from '../lib/assistant/ai';
 import { monthLabel, todayISO } from '../lib/dates';
 
@@ -35,7 +34,8 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
     setText('');
     const today = todayISO();
     const month = today.slice(0, 7);
-    const history = msgsRef.current.filter((m) => m !== WELCOME && m.text).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text }));
+    // what was asked before and how it was understood (never the answers, which hold student names)
+    const history = msgsRef.current.flatMap((m, i, all) => (m.role === 'bot' && m.intent && all[i - 1]?.role === 'user' ? [{ q: all[i - 1].text, intent: m.intent }] : []));
     setMsgs((m) => [...m, { role: 'user', text: q }]);
     let r = null;
     try {
@@ -49,8 +49,16 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
     }
     setBusy(true);
     try {
-      const t = await askAI(q, history, aiContext(data, month, today));
-      setMsgs((m) => [...m, { role: 'bot', text: t, ai: true }]);
+      const intent = await askAI(q, history, { batches: data.allBatches || data.batches, today });
+      let out = null;
+      try {
+        out = fromIntent(intent, { data, today, month });
+      } catch {
+        out = null;
+      }
+      if (out) setMsgs((m) => [...m, { role: 'bot', ...out, intent }]);
+      else if (intent.reply) setMsgs((m) => [...m, { role: 'bot', text: intent.reply, ai: true, intent }]);
+      else setMsgs((m) => [...m, { role: 'bot', text: 'I am not sure what you mean. Try asking about fees, dues, a student, or how to do something in the app.', soft: true }]);
     } catch (e) {
       setMsgs((m) => [...m, { role: 'bot', text: `${e.message} You can try: “who hasn’t paid this month?”, “how much did I collect today?” or “how do I add a student?”.`, soft: true }]);
     } finally {
@@ -89,7 +97,7 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
               </ul>
             )}
             {m.hint && <div className="asst-hint">{m.hint}</div>}
-            {m.ai && <div className="asst-hint">AI answer · check important numbers in the app</div>}
+            {m.ai && <div className="asst-hint">AI reply · based on the app guide</div>}
           </div>
         ))}
         {busy && (

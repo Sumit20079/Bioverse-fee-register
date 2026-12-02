@@ -1,11 +1,12 @@
-// The AI behind the chat helper. The app only calls this for questions its built-in part could not answer.
-// It is sent the question and a numbers-only summary (no student names or phone numbers), never the database.
+// The AI behind the chat helper. It only UNDERSTANDS the question: it turns any wording or language into a small
+// structured request ("unpaid, class 11, last month"). The app then answers that on the phone from its own data.
+// So the AI is never sent student names, phone numbers, payments or amounts, only the question, the batch names and the guide.
 import { config, ok, ownerFromToken } from './_lib.js';
-import { helpDigest } from '../src/lib/assistant/help.js';
+import { HELP } from '../src/lib/assistant/help.js';
 
 const MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const hits = new Map(); // owner -> recent request times (best effort; resets when the server restarts)
-const LIMIT = 40;
+const LIMIT = 60;
 const WINDOW = 60 * 60 * 1000;
 
 function limited(owner) {
@@ -20,19 +21,67 @@ function limited(owner) {
   return false;
 }
 
-export const systemPrompt = (context) => `You are the help assistant inside "Fee Register", the app Bio-Verse coaching centre uses to track tuition fees. You talk to the teacher or an assistant who runs it.
+export const INTENTS = ['unpaid', 'paid', 'old_dues', 'collected', 'pending', 'student_status', 'fees', 'count', 'help', 'other', 'unsupported'];
+export const PERIODS = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year'];
+
+const SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    intent: { type: 'STRING', enum: INTENTS },
+    month: { type: 'STRING', nullable: true },
+    period: { type: 'STRING', enum: PERIODS, nullable: true },
+    batches: { type: 'ARRAY', items: { type: 'STRING' } },
+    student: { type: 'STRING', nullable: true },
+    help_id: { type: 'STRING', nullable: true },
+    reply: { type: 'STRING', nullable: true },
+  },
+  required: ['intent'],
+};
+
+export const systemPrompt = ({ today, batches }) => `You are the brain of the chat helper inside "Fee Register", the app a coaching centre uses to track tuition fees. A teacher types a question in any wording or language (English, Bengali, Hindi, Hinglish, typos and short forms are all fine). You do NOT answer fee questions yourself, because you have no student data. You decide what is being asked and return a JSON request; the app computes the real answer.
+
+Today is ${today}. The current month is ${today.slice(0, 7)}.
+
+Batches (use these ids in "batches"; leave it empty for all batches):
+${batches.map((b) => `- ${b.id}: ${b.name}`).join('\n') || '- none'}
+
+Choose "intent":
+- unpaid: who has not paid / is late / owes this month (or the month asked).
+- paid: who has paid.
+- old_dues: who owes from earlier months, overdue, long pending.
+- collected: how much money was received (set "period", or "month" for a named month).
+- pending: how much money is still to come / outstanding in total.
+- student_status: did a particular student pay, or what that student owes (set "student" to the name as typed).
+- fees: what a batch's monthly fee is.
+- count: how many students there are.
+- help: asking what a part of the app is or how to do something that matches an item of the guide below (set "help_id" to that item's id).
+- other: a question about the app that the guide covers only partly, or general guidance about it. Put a short helpful answer in "reply", in the SAME language as the question, using only the guide.
+- unsupported: anything not about this app or its fee data (put a one-line polite refusal in "reply", in the question's language).
 
 Rules:
-- Answer only about this app and the fee numbers in the summary below. If something else is asked, say briefly that you can only help with the fee register.
-- Be short: at most four sentences, plain words, no markdown headings. Amounts use the rupee sign.
-- Never invent features, buttons or numbers. If the app list below does not say it, say you are not sure and suggest the About section in Settings.
-- You do NOT have individual student names or payment records. For "did <name> pay?" or "who has not paid?" tell them to ask it exactly that way in this chat (for example "did Riya pay?" or "who hasn't paid in class 11 this month?"), because the app answers those from its own data.
+- "month" is YYYY-MM only when a specific month is named (resolve "last month", "November", "pichle mahine" using today's date); otherwise null.
+- If the question continues the previous one ("and last month?", "what about class 12?"), reuse the earlier request with the change.
+- Never invent numbers or names. Never answer money or student questions in "reply".
 
-What the app can do:
-${helpDigest()}
+App guide (id: title):
+${HELP.map((e) => `- ${e.id}: ${e.title}. ${e.text}`).join('\n')}`;
 
-Summary of the numbers right now (numbers only):
-${JSON.stringify(context)}`;
+const clamp = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+
+// Only accept what the app can act on; anything else is dropped.
+export function cleanIntent(raw, batches) {
+  const ids = new Set(batches.map((b) => b.id));
+  const out = { intent: INTENTS.includes(raw?.intent) ? raw.intent : 'other' };
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(raw?.month || '')) out.month = raw.month;
+  if (PERIODS.includes(raw?.period)) out.period = raw.period;
+  out.batches = (Array.isArray(raw?.batches) ? raw.batches : []).filter((id) => ids.has(id)).slice(0, 12);
+  const student = clamp(raw?.student, 60).replace(/[^\p{L}\p{N}\s.'-]/gu, '');
+  if (student) out.student = student;
+  if (HELP.some((e) => e.id === raw?.help_id)) out.help_id = raw.help_id;
+  const reply = clamp(raw?.reply, 700);
+  if (reply) out.reply = reply;
+  return out;
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return ok(res, { error: 'POST only' }, 405);
@@ -46,21 +95,30 @@ export default async function handler(req, res) {
     if (limited(owner)) return ok(res, { error: 'Too many questions' }, 429);
 
     const b = req.body || {};
-    const question = String(b.question || '').trim().slice(0, 500);
+    const question = clamp(b.question, 500);
     if (!question) return ok(res, { error: 'Ask a question first' }, 400);
-    const context = JSON.stringify(b.context || {}).length < 8000 ? b.context || {} : {};
-    const history = (Array.isArray(b.history) ? b.history : [])
-      .slice(-6)
-      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
-      .map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text.slice(0, 600) }] }));
+    const batches = (Array.isArray(b.batches) ? b.batches : [])
+      .filter((x) => x && /^[\w-]{1,64}$/.test(String(x.id)) && typeof x.name === 'string')
+      .slice(0, 60)
+      .map((x) => ({ id: String(x.id), name: x.name.slice(0, 80) }));
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(b.today || '') ? b.today : new Date().toISOString().slice(0, 10);
+    // earlier turns: what the person asked, and what that was understood as. Never the answers, which hold names.
+    const turns = (Array.isArray(b.history) ? b.history : []).slice(-3).flatMap((h) => {
+      const q = clamp(h?.q, 300);
+      if (!q) return [];
+      return [
+        { role: 'user', parts: [{ text: q }] },
+        { role: 'model', parts: [{ text: JSON.stringify(cleanIntent(h.intent || {}, batches)) }] },
+      ];
+    });
 
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL()}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt(context) }] },
-        contents: [...history, { role: 'user', parts: [{ text: question }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 500 },
+        systemInstruction: { parts: [{ text: systemPrompt({ today, batches }) }] },
+        contents: [...turns, { role: 'user', parts: [{ text: question }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 600, responseMimeType: 'application/json', responseSchema: SCHEMA },
       }),
     });
     const j = await r.json().catch(() => ({}));
@@ -69,8 +127,13 @@ export default async function handler(req, res) {
       return ok(res, { error: r.status === 404 || /no longer available|not found/i.test(j.error?.message || '') ? 'The AI model needs updating. Please tell the developer.' : 'The AI service is not answering right now. Please try again in a moment.' }, 502);
     }
     const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
-    if (!text) return ok(res, { error: 'The AI gave no answer. Try rephrasing.' }, 502);
-    return ok(res, { text });
+    let raw;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return ok(res, { error: 'The AI gave an answer I could not read. Try rephrasing.' }, 502);
+    }
+    return ok(res, { intent: cleanIntent(raw, batches) });
   } catch (e) {
     return ok(res, { error: String(e.message || e) }, 500);
   }
