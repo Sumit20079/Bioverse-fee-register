@@ -100,6 +100,15 @@ describe('a named student', () => {
     expect(r.items.map((i) => i.name).sort()).toEqual(['Aditya Paul', 'Aditya Saha']);
     expect(r.text).toMatch(/Which one/);
   });
+  it('many students sharing a first name, and a surname nobody has', () => {
+    const many = ['Paul', 'Saha', 'Mitra', 'Patel', 'Sengupta', 'Thakur', 'Chatterjee', 'Dey', 'Ghosh'].map((l, i) => st('a' + i, 'Arnab ' + l, b11));
+    const d = { ...data, students: [...students, ...many] };
+    const r = answer('Did Arnab Roy paid?', { data: d, today: '2026-12-02', month: '2026-12' });
+    expect(r.text).toMatch(/could not find a student called "arnab roy"/);
+    expect(r.items.length).toBe(8);
+    expect(r.hint).toMatch(/1 more/);
+    expect(answer('did arnab pay', { data: d, today: '2026-12-02', month: '2026-12' }).text).toMatch(/Which one/);
+  });
   it('a student who has not joined yet owes nothing', () => {
     expect(ask('did soumya pay in november').text).toMatch(/joined in December 2026/);
   });

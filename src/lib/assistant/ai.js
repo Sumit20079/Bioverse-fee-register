@@ -21,6 +21,6 @@ export async function askAI(question, history, { batches, today }) {
   const j = await r.json().catch(() => ({}));
   if (j.error === 'ai_not_configured') throw new Error('The AI helper is not switched on yet. I can still answer questions about fees and how the app works.');
   if (r.status === 429) throw new Error('That was a lot of questions in a short time. Please try again in a few minutes.');
-  if (!r.ok || !j.intent) throw new Error(j.error || 'I could not get an answer right now. Please try again.');
+  if (!r.ok || !j.intent) throw new Error(j.error || `I could not get an answer right now (error ${r.status}). Please try again.`);
   return j.intent;
 }
