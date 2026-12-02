@@ -50,6 +50,11 @@ describe('who has / has not paid', () => {
   it('lists who has paid', () => {
     expect(names(ask('who has paid this month'))).toEqual(['Ananya Dutta', 'Riya Das']);
   });
+  it('understands the many ways of saying someone is not paying', () => {
+    for (const q of ["Who isn't paying?", 'who is not paying this month', 'students who are not paying', "who didn't pay", 'who has yet to pay', 'who are the late payers']) {
+      expect(names(ask(q)), q).toEqual(['Aditya Paul', 'Aditya Saha', 'Soumya Pal', 'Tanmay Biswas']);
+    }
+  });
   it('old dues come from every earlier month', () => {
     const r = ask('who has old dues');
     expect(names(r)).toEqual(['Tanmay Biswas']);

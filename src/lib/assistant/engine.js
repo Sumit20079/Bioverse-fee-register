@@ -4,7 +4,7 @@ import { batchAt, feeOn, monthStatus, feeFor, dueList, monthView } from '../calc
 import { addDays, periodOf, summarise } from '../collections';
 import { addMonths, dateLabel, monthLabel } from '../dates';
 import { rupees } from '../format';
-import { helpMatches } from './help';
+import { HELP, helpMatches } from './help';
 
 const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (q, re) => re.test(q);
@@ -70,6 +70,10 @@ function studentsOf(q, students, batches) {
   return found;
 }
 
+// The AI may already have worked out the month and batches; use those, otherwise read them from the words.
+const monthIn = (q, ctx, current) => (ctx.forceMonth ? { month: ctx.forceMonth, said: true } : monthOf(q, current));
+const batchesIn = (q, ctx) => (ctx.forceBatches ? ctx.data.batches.filter((b) => ctx.forceBatches.includes(b.id)) : batchesOf(q, ctx.data.batches));
+
 // ---------- formatting ----------
 
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -93,10 +97,10 @@ function collected(q, ctx) {
   else if (has(q, /\b(this )?year\b/)) period = periodOf('year', today);
   else if (has(q, /\b(today|aaj|now)\b/)) period = periodOf('day', today);
   else {
-    const m = monthOf(q, today.slice(0, 7));
+    const m = monthIn(q, ctx, today.slice(0, 7));
     period = m.said || has(q, /\bmonth\b/) ? periodOf('month', `${m.month}-01`) : periodOf('day', today);
   }
-  const batches = batchesOf(q, ctx.data.batches);
+  const batches = batchesIn(q, ctx);
   const s = summarise(ctx.data, period, 'all');
   let total = s.total;
   let count = s.count;
@@ -115,9 +119,9 @@ function collected(q, ctx) {
 }
 
 function pending(q, ctx) {
-  const { month } = monthOf(q, ctx.month);
+  const { month } = monthIn(q, ctx, ctx.month);
   const v = monthView(ctx.data, month);
-  const batches = batchesOf(q, ctx.data.batches);
+  const batches = batchesIn(q, ctx);
   const sel = batches.length ? v.batches.filter((b) => batches.some((x) => x.id === b.batch.id)) : v.batches;
   const pend = sel.reduce((t, b) => t + b.pending, 0);
   const got = sel.reduce((t, b) => t + b.collected, 0);
@@ -128,8 +132,8 @@ function pending(q, ctx) {
 }
 
 function whoOwes(q, ctx) {
-  const m = monthOf(q, ctx.month);
-  const batches = batchesOf(q, ctx.data.batches);
+  const m = monthIn(q, ctx, ctx.month);
+  const batches = batchesIn(q, ctx);
   const ids = new Set(batches.map((b) => b.id));
   const of = batches.length ? ` in ${names(batches)}` : '';
 
@@ -158,8 +162,8 @@ function whoOwes(q, ctx) {
 }
 
 function whoPaid(q, ctx) {
-  const m = monthOf(q, ctx.month);
-  const batches = batchesOf(q, ctx.data.batches);
+  const m = monthIn(q, ctx, ctx.month);
+  const batches = batchesIn(q, ctx);
   const ids = new Set(batches.map((b) => b.id));
   const of = batches.length ? ` in ${names(batches)}` : '';
   const v = monthView(ctx.data, m.month);
@@ -170,7 +174,7 @@ function whoPaid(q, ctx) {
 }
 
 function studentStatus(s, q, ctx) {
-  const m = monthOf(q, ctx.month);
+  const m = monthIn(q, ctx, ctx.month);
   const { data } = ctx;
   const known = new Set((data.allBatches || data.batches).map((b) => b.id));
   const batches = data.allBatches || data.batches;
@@ -203,10 +207,54 @@ function counts(q, ctx) {
 // ---------- the front door ----------
 
 function feeList(q, ctx) {
-  const batches = batchesOf(q, ctx.data.batches);
+  const batches = batchesIn(q, ctx);
   const list = batches.length ? batches : ctx.data.batches;
   if (!list.length) return { text: 'There are no batches yet.' };
   return { text: list.map((b) => `${b.name}: ${rupees(feeFor(b, ctx.month))} a month`).join('\n') };
+}
+
+function pickStudent(list, c, month) {
+  const batches = c.data.allBatches || c.data.batches;
+  return {
+    text: `I found ${list.length} students with that name. Which one do you mean?`,
+    items: list.map((s) => ({ studentId: s.id, name: s.name, sub: batches.find((b) => b.id === s.batch_id)?.name || '', amount: null, month, ask: true })),
+  };
+}
+
+// Runs what the AI understood ({ intent, month, period, batches (ids), student, help_id }) on the phone's own data.
+// Returns null when the intent has no local answer (the AI's own reply is used then).
+export function fromIntent(p, ctx) {
+  const today = ctx.today;
+  const c = { ...ctx, month: ctx.month || today.slice(0, 7), forceMonth: /^\d{4}-\d{2}$/.test(p.month || '') ? p.month : null, forceBatches: p.batches?.length ? p.batches : null };
+  const PERIOD = { today: 'today', yesterday: 'yesterday', this_week: 'this week', last_week: 'last week', this_month: 'this month', last_month: 'last month', this_year: 'this year' };
+  switch (p.intent) {
+    case 'unpaid':
+      return whoOwes('who has not paid', c);
+    case 'old_dues':
+      return whoOwes('who has old dues', c);
+    case 'paid':
+      return whoPaid('who has paid', c);
+    case 'pending':
+      return pending('how much is pending', c);
+    case 'collected':
+      return collected(`collected ${PERIOD[p.period] || (c.forceMonth ? 'this month' : 'today')}`, c);
+    case 'student_status': {
+      const found = studentsOf(clean(p.student), c.data.students, c.data.allBatches || c.data.batches);
+      if (!found.length) return { text: `I could not find a student called "${String(p.student || '').slice(0, 40)}". Try the first name, or check the spelling.` };
+      if (found.length > 1) return pickStudent(found.slice(0, 6), c, c.forceMonth || c.month);
+      return studentStatus(found[0], '', c);
+    }
+    case 'fees':
+      return feeList('', c);
+    case 'count':
+      return counts('', c);
+    case 'help': {
+      const e = HELP.find((x) => x.id === p.help_id);
+      return e ? { text: e.text, title: e.title } : null;
+    }
+    default:
+      return null;
+  }
 }
 
 const HI = /^(hi|hello|hey|namaste|hii+|good (morning|afternoon|evening))\b/;
@@ -226,7 +274,7 @@ export function answer(question, ctx) {
   const howTo = (has(q, /^(how|where|why|what is|what s|what does|what do|what are|explain|help|can i|can we|is there|tell me about)\b/) && !has(q, /^how (much|many)\b/)) || has(q, /\b(how (do|can|to|should)|how does|what does .* do|what is .*\b(button|option|tab|feature|thing))\b/);
   const money = has(q, /\bhow much\b|\btotal\b|\bamount\b|\bsum\b/);
   const listy = has(q, /\b(who|which|list|show|name|names|everyone|anyone|students? (who|that))\b/);
-  const negative = has(q, /\b(not paid|haven t paid|hasn t paid|havent paid|hasnt paid|didn t pay|didnt pay|unpaid|yet to pay|not given|not yet paid|still to pay|owe|owes|owing|dues?|pending|overdue|defaulters?|remaining|not cleared)\b/);
+  const negative = has(q, /\b((not|isn t|isnt|aren t|arent|doesn t|doesnt|don t|dont|didn t|didnt|haven t|havent|hasn t|hasnt|won t|wont|yet to|never) (paying|pay|paid|given|cleared)|late payers?|late fees?|not paid|haven t paid|hasn t paid|havent paid|hasnt paid|didn t pay|didnt pay|unpaid|yet to pay|not given|not yet paid|still to pay|owe|owes|owing|dues?|pending|overdue|defaulters?|remaining|not cleared)\b/);
   const positive = has(q, /\b(paid|cleared|given|settled|completed)\b/);
 
   // a question that is plainly "how do I ..." goes to the help text, unless it is asking for numbers
