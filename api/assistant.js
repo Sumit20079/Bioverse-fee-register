@@ -21,7 +21,10 @@ function limited(owner) {
   return false;
 }
 
-export const INTENTS = ['unpaid', 'paid', 'old_dues', 'collected', 'pending', 'student_status', 'fees', 'count', 'help', 'other', 'unsupported'];
+// (records.js in the app holds the same lists; the API cannot import it because that file uses extensionless imports)
+export const INTENTS = ['unpaid', 'paid', 'old_dues', 'collected', 'pending', 'student_status', 'fees', 'count', 'help', 'apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'other', 'unsupported'];
+export const APP_STATUSES = ['new', 'counselled', 'enrolled', 'dropped'];
+export const APP_CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12', 'Dropper', '11+NEET', '12+NEET'];
 export const PERIODS = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year'];
 
 const SCHEMA = {
@@ -30,6 +33,8 @@ const SCHEMA = {
     intent: { type: 'STRING', enum: INTENTS },
     month: { type: 'STRING', nullable: true },
     period: { type: 'STRING', enum: PERIODS, nullable: true },
+    status: { type: 'STRING', enum: APP_STATUSES, nullable: true },
+    klass: { type: 'STRING', enum: APP_CLASSES, nullable: true },
     batches: { type: 'ARRAY', items: { type: 'STRING' } },
     student: { type: 'STRING', nullable: true },
     help_id: { type: 'STRING', nullable: true },
@@ -54,6 +59,12 @@ Choose "intent":
 - student_status: did a particular student pay, or what that student owes (set "student" to the name as typed).
 - fees: what a batch's monthly fee is.
 - count: how many students there are.
+- apps_count: how many admission applications came in (optionally "status" new/counselled/enrolled/dropped, "klass" the class applied for, "period").
+- apps_list: who applied / which applications (same optional fields).
+- applicant: did a particular person apply or what is their application status ("student" = the name).
+- exam_last: how the latest test went (average, highest). Set "batches" when a class is named.
+- exam_top: toppers of the latest test. exam_low: weakest scores of the latest test. exam_absent: who was absent in the latest test.
+- student_marks: what a particular student scored in tests ("student" = the name).
 - help: asking what a part of the app is or how to do something that matches an item of the guide below (set "help_id" to that item's id).
 - other: a question about the app that the guide covers only partly, or general guidance about it. Put a short helpful answer in "reply", in the SAME language as the question, using only the guide.
 - unsupported: anything not about this app or its fee data (put a one-line polite refusal in "reply", in the question's language).
@@ -74,6 +85,8 @@ export function cleanIntent(raw, batches) {
   const out = { intent: INTENTS.includes(raw?.intent) ? raw.intent : 'other' };
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(raw?.month || '')) out.month = raw.month;
   if (PERIODS.includes(raw?.period)) out.period = raw.period;
+  if (APP_STATUSES.includes(raw?.status)) out.status = raw.status;
+  if (APP_CLASSES.includes(raw?.klass)) out.klass = raw.klass;
   out.batches = (Array.isArray(raw?.batches) ? raw.batches : []).filter((id) => ids.has(id)).slice(0, 12);
   const student = clamp(raw?.student, 60).replace(/[^\p{L}\p{N}\s.'-]/gu, '');
   if (student) out.student = student;

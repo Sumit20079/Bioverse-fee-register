@@ -324,5 +324,7 @@ export const SUGGESTIONS = [
   'Who hasn’t paid this month?',
   'How much did I collect today?',
   'How much is yet to come?',
+  'How many new applications?',
+  'How was the last test?',
   'How do I record a part payment?',
 ];
