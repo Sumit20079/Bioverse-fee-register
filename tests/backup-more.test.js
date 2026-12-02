@@ -70,6 +70,8 @@ describe('backupOwner end to end (faked network)', () => {
         return json([{ teacher_chat_id: 77, backup_telegram: true, backup_keep_days: 30, marksheets_sent: ['u/0.pdf'] }]);
       }
       const m = /\/rest\/v1\/(\w+)\?/.exec(url);
+      // the real exam_marks table has no created_at column, so ordering by it is a 400 like in production
+      if (m && m[1] === 'exam_marks' && url.includes('created_at')) return json({ code: '42703', message: 'column exam_marks.created_at does not exist' }, 400);
       if (m) return json(table(m[1]));
       if (url.includes('/storage/v1/object/list/')) return json([]);
       if (url.includes('/storage/v1/object/backups/')) return json({});
