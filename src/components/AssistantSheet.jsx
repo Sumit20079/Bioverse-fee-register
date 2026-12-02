@@ -44,7 +44,14 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
       r = null;
     }
     if (r) {
+      // a short "typing" pause so the reply does not snap in instantly; longer answers take a touch longer
+      setBusy(true);
+      const calm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const wait = calm ? 150 : Math.min(1100, 500 + (r.text?.length || 0) * 4 + (r.items?.length || 0) * 25);
+      await new Promise((res) => setTimeout(res, wait));
       setMsgs((m) => [...m, { role: 'bot', ...r }]);
+      setBusy(false);
+      inputRef.current?.focus();
       return;
     }
     setBusy(true);
