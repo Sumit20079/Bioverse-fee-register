@@ -1015,6 +1015,10 @@ function Register() {
         data={data}
         onClose={close}
         onOpenStudent={(student, m) => setSheet({ type: 'pay', studentId: student.id, month: m, back: { type: 'assistant' } })}
+        onOpenApp={async (id) => {
+          if (!apps?.some((a) => a.id === id)) await loadApps();
+          setSheet({ type: 'application', id, back: { type: 'assistant' } });
+        }}
       />
     );
   } else if (sheet?.type === 'settings') {

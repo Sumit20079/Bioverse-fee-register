@@ -4,17 +4,30 @@ import { Icon } from './Icons';
 import { rupees } from '../lib/format';
 import { answer, fromIntent, SUGGESTIONS } from '../lib/assistant/engine';
 import { askAI } from '../lib/assistant/ai';
+import { RECORD_INTENTS, recordsIntent, runRecords } from '../lib/assistant/records';
+import { loadApplications } from '../lib/admissions';
+import { loadAllExams } from '../lib/exams';
 import { monthLabel, todayISO } from '../lib/dates';
 
 const WELCOME = {
   role: 'bot',
-  text: 'Hi! Ask me who has or has not paid, how much was collected or is still to come, whether a student paid, or how to do something in the app.',
+  text: 'Hi! Ask me who has or has not paid, how much was collected or is still to come, how many applications came in, how a test went, or how to do something in the app.',
 };
+
+// Applications and test marks live on the server: fetched when a question needs them, kept for a minute.
+let recCache = null;
+async function loadRecords() {
+  if (recCache && Date.now() - recCache.at < 60000) return recCache;
+  const [apps, ex] = await Promise.all([loadApplications(), loadAllExams()]);
+  recCache = { at: Date.now(), apps, exams: ex.exams, marks: ex.exam_marks };
+  return recCache;
+}
+const RECORDS_OFFLINE = 'Admissions and test marks are kept online, so I need internet for those. Try again when you are connected.';
 
 // The conversation lives for this visit, so tapping a student and coming back keeps it. A reload starts fresh.
 let saved = [WELCOME];
 
-export default function AssistantSheet({ data, onClose, onOpenStudent }) {
+export default function AssistantSheet({ data, onClose, onOpenStudent, onOpenApp }) {
   const [msgs, setMsgs] = useState(saved);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,6 +50,22 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
     // what was asked before and how it was understood (never the answers, which hold student names)
     const history = msgsRef.current.flatMap((m, i, all) => (m.role === 'bot' && m.intent && all[i - 1]?.role === 'user' ? [{ q: all[i - 1].text, intent: m.intent }] : []));
     setMsgs((m) => [...m, { role: 'user', text: q }]);
+    // admissions and test marks come from the server
+    const rec = recordsIntent(q, { today });
+    if (rec) {
+      setBusy(true);
+      try {
+        const [recs] = await Promise.all([loadRecords(), new Promise((res) => setTimeout(res, 500))]);
+        const out = runRecords(rec, { data, today, ...recs }, q);
+        setMsgs((m) => [...m, { role: 'bot', ...(out || { text: 'I could not work that out. Try “how many new applications?” or “what was the last test’s average?”.', soft: true }) }]);
+      } catch {
+        setMsgs((m) => [...m, { role: 'bot', text: RECORDS_OFFLINE, soft: true }]);
+      } finally {
+        setBusy(false);
+        inputRef.current?.focus();
+      }
+      return;
+    }
     let r = null;
     try {
       r = answer(q, { data, today, month });
@@ -59,9 +88,12 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
       const intent = await askAI(q, history, { batches: data.allBatches || data.batches, today });
       let out = null;
       try {
-        out = fromIntent(intent, { data, today, month });
+        if (RECORD_INTENTS.includes(intent.intent)) {
+          const recs = await loadRecords();
+          out = runRecords({ ...intent, period: intent.period }, { data, today, ...recs }, q);
+        } else out = fromIntent(intent, { data, today, month });
       } catch {
-        out = null;
+        out = RECORD_INTENTS.includes(intent.intent) ? { text: RECORDS_OFFLINE, soft: true } : null;
       }
       if (out) setMsgs((m) => [...m, { role: 'bot', ...out, intent }]);
       else if (intent.reply) setMsgs((m) => [...m, { role: 'bot', text: intent.reply, ai: true, intent }]);
@@ -75,13 +107,15 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
   };
 
   const pick = (it) => {
+    if (it.appId) return onOpenApp?.(it.appId);
+    if (it.askMarks || it.noOpen) return ask(`What did ${it.name} score?`);
     if (it.ask) return ask(`Did ${it.name} pay for ${monthLabel(it.month)}?`);
     const s = data.students.find((x) => x.id === it.studentId);
     if (s) onOpenStudent(s, it.month);
   };
 
   return (
-    <Sheet title="Ask Fee Register" subtitle="Fees, dues and how-to help" onClose={onClose}>
+    <Sheet title="Ask Fee Register" subtitle="Fees, admissions, tests and how-to help" onClose={onClose}>
       <div className="asst" aria-live="polite">
         {msgs.map((m, i) => (
           <div key={i} className={'asst-msg ' + (m.role === 'user' ? 'me' : 'bot') + (m.soft ? ' soft' : '')}>
@@ -90,7 +124,7 @@ export default function AssistantSheet({ data, onClose, onOpenStudent }) {
             {m.items?.length > 0 && (
               <ul className="asst-items">
                 {m.items.map((it) => (
-                  <li key={it.studentId}>
+                  <li key={it.appId || it.studentId}>
                     <button type="button" onClick={() => pick(it)}>
                       <span className="n">
                         <b>{it.name}</b>
