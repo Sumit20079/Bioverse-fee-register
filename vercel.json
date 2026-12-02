@@ -1,5 +1,6 @@
 {
-  "functions": { "api/backup.js": { "maxDuration": 60 } },
+  "functions": { "api/backup.js": { "maxDuration": 60 },
+    "api/assistant.js": { "maxDuration": 30 } },
   "crons": [
     { "path": "/api/remind", "schedule": "30 3 * * *" },
     { "path": "/api/backup", "schedule": "30 20 * * *" }

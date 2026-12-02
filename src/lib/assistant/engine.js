@@ -286,11 +286,18 @@ export function answer(question, ctx) {
   // a named student
   const students = studentsOf(q, data.students, data.allBatches || data.batches);
   if (students.length === 1 && !(listy && (negative || positive) && has(q, /\b(who|which|list)\b/))) return studentStatus(students[0], q, c);
-  if (students.length > 1 && students.length <= 6 && !has(q, /\b(who|which|list)\b/)) {
+  if (students.length > 1 && !has(q, /\b(who|which|list)\b/)) {
+    // several students share the name: say so, and mention a surname that matched nobody ("Arnab Roy" when there is no Roy)
+    const words = q.split(' ').filter((t) => t.length >= 3 && !STOP.has(t) && !MONTHS.includes(t) && !(t in ABBR));
+    const known = students.flatMap((s) => clean(s.name).split(' '));
+    const miss = words.filter((t) => !known.some((n) => n === t || (t.length >= 4 && n.startsWith(t))));
     const batches = data.allBatches || data.batches;
+    const shown = students.slice(0, 8);
+    const who = students.length > 8 ? `${students.length} students` : `${students.length} students`;
     return {
-      text: `I found ${students.length} students with that name. Which one do you mean?`,
-      items: students.map((s) => ({ studentId: s.id, name: s.name, sub: batches.find((b) => b.id === s.batch_id)?.name || '', amount: null, month: c.month, ask: true })),
+      text: miss.length ? `I could not find a student called "${words.join(' ')}". ${who} match "${words.filter((t) => !miss.includes(t)).join(' ')}". Which one do you mean?` : `I found ${who} with that name. Which one do you mean?`,
+      items: shown.map((s) => ({ studentId: s.id, name: s.name, sub: batches.find((b) => b.id === s.batch_id)?.name || '', amount: null, month: c.month, ask: true })),
+      hint: students.length > 8 ? `\u2026and ${students.length - 8} more. Type the full name to narrow it down.` : '',
     };
   }
 
