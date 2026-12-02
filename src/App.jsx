@@ -5,6 +5,7 @@ import RemindersSheet from './components/RemindersSheet';
 import AnnounceSheet from './components/AnnounceSheet';
 import MessagesSheet from './components/MessagesSheet';
 import ClaimsSheet from './components/ClaimsSheet';
+import AssistantSheet from './components/AssistantSheet';
 import ExamsSheet from './components/ExamsSheet';
 import Admissions from './components/Admissions';
 import AdmissionStats from './components/AdmissionStats';
@@ -454,7 +455,7 @@ function Register() {
   const openPay = (student, forMonth, fromHistory = false) =>
     setSheet({ type: 'pay', studentId: student.id, month: forMonth, fromHistory });
   // Closing a payment opened from a student's history goes back to that history.
-  const closePay = () => (sheet?.fromHistory ? setSheet({ type: 'history', studentId: sheet.studentId }) : close());
+  const closePay = () => (sheet?.fromHistory ? setSheet({ type: 'history', studentId: sheet.studentId }) : sheet?.back ? setSheet(sheet.back) : close());
   const receiptAction = (student, batch, p, balance = 0) => {
     const c = receiptContact(student);
     if (!c) return undefined;
@@ -1008,6 +1009,14 @@ function Register() {
         }
       />
     );
+  } else if (sheet?.type === 'assistant') {
+    sheetEl = (
+      <AssistantSheet
+        data={data}
+        onClose={close}
+        onOpenStudent={(student, m) => setSheet({ type: 'pay', studentId: student.id, month: m, back: { type: 'assistant' } })}
+      />
+    );
   } else if (sheet?.type === 'settings') {
     sheetEl = (
       <SettingsSheet
@@ -1170,6 +1179,13 @@ function Register() {
         <SettingsContext.Provider value={() => setSheet({ type: 'settings' })}>{body}</SettingsContext.Provider>
       </div>
       {fabEl}
+      {!sheet && (
+        <div className={'fabwrap chatwrap' + (fabEl ? ' up' : '') + (fabAway ? ' away' : '')}>
+          <button className="fab chat" aria-label="Ask the assistant" onClick={() => setSheet({ type: 'assistant' })}>
+            <Icon.Chat width={22} height={22} strokeWidth={2} />
+          </button>
+        </div>
+      )}
 
       <nav className="nav" aria-label="Main">
         <span className="nav-ind" style={{ '--i': tab === 'search' ? 2 : tab === 'collected' ? 3 : tab === 'due' ? 4 : tab === 'batches' || batchId ? 1 : 0 }} aria-hidden="true" />
