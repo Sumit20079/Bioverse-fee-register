@@ -149,6 +149,7 @@ const CSV_COLUMNS = [
   ['Student', (a) => a.student_name],
   ['Gender', (a) => a.gender],
   ['Class', (a) => a.class],
+  ['Semester', (a) => a.semester || ''],
   ['School', (a) => a.school],
   ['Board', (a) => a.board],
   ['Result', (a) => (a.result_total ? resultText(a) : '')],
