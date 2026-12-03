@@ -337,7 +337,7 @@ describe('round 1 extras', () => {
     const r = await summaryOwner('o1', S({ summary: true, teacher_chat_id: 900 }));
     expect(r.sent).toBe(1);
     expect(w.sent[0]).toMatchObject({ chat: 900 });
-    expect(w.sent[0].text).toMatch(/Fee summary for November 2026[\s\S]*Collected/);
+    expect(w.sent[0].text).toMatch(/Monthly report . November 2026[\s\S]*Collected/);
     at('2026-12-02T04:00:00Z');
     expect((await summaryOwner('o1', S({ summary: true, teacher_chat_id: 900 }))).sent).toBe(0);
     at('2026-12-01T04:00:00Z');

@@ -1216,6 +1216,8 @@ function Register() {
       {sheet?.type === 'report' && (
         <Report
           view={view}
+          data={data}
+          today={todayISO()}
           month={month}
           onClose={close}
           onOpenBatch={(id, f) => {

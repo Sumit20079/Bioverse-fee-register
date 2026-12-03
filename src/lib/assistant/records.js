@@ -2,11 +2,12 @@
 // chat loads them straight from Supabase (the teacher's own login) and works them out on the phone: nothing is sent to the AI.
 import { addDays } from '../collections';
 import { addMonths, dateLabel, monthLabel } from '../dates';
+import { weakAlerts } from '../insights';
 
 const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s+]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (q, re) => re.test(q);
 
-export const RECORD_INTENTS = ['apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent'];
+export const RECORD_INTENTS = ['apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts'];
 export const APP_STATUSES = ['new', 'counselled', 'enrolled', 'dropped'];
 export const APP_CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12', 'Dropper', '11+NEET', '12+NEET'];
 const STATUS_WORD = { new: 'new', counselled: 'counselled', enrolled: 'enrolled', dropped: 'dropped' };
@@ -17,7 +18,7 @@ const dayOf = (iso) => new Date(Date.parse(iso) + 330 * 60000).toISOString().sli
 // ---------- reading the question ----------
 
 const ADM = /\b(admission|admissions|application|applications|applied|apply|applicant|applicants|enquiry|enquiries|inquiry|counsel|counselled|counselling|counseling|enrolled|enroll|enrol|new joiners?|joined us)\b/;
-const EXAM = /\b(test|tests|exam|exams|marks|mark|score|scored|scores|topper|toppers|rank|result|results|absent|average|avg|failed|fail|passed|topped|weak|weakest|worst|poorest|lowest|highest)\b/;
+const EXAM = /\b(test|tests|exam|exams|marks|mark|score|scored|scores|topper|toppers|rank|result|results|absent|average|avg|attention|declining|dropping|behind|failed|fail|passed|topped|weak|weakest|worst|poorest|lowest|highest)\b/;
 
 export const wantsRecords = (question) => {
   const q = clean(question);
@@ -82,6 +83,7 @@ export function recordsIntent(question, { today }) {
   }
 
   // tests and marks
+  if (has(q, /\b(needs? attention|falling behind|behind|declining|dropping|going down|struggling)\b/)) return { intent: 'exam_alerts' };
   if (has(q, /\babsent\b|\bmissed\b/)) return { intent: 'exam_absent' };
   if (has(q, /\b(topper|toppers|topped|tops|top|highest|best)\b/)) return { intent: 'exam_top' };
   if (has(q, /\b(weak|weakest|lowest|failed|fail|below|least|worst|poorest|poor|struggling)\b/)) return { intent: 'exam_low' };
@@ -254,6 +256,12 @@ export function runRecords(p, ctx, question = '') {
     case 'exam_low':
     case 'exam_absent':
       return examAnswer(p, ctx, question);
+    case 'exam_alerts': {
+      const bt = batchOf(p, ctx, question).map((b) => b.id);
+      const list = weakAlerts({ data: ctx.data, exams: ctx.exams, marks: ctx.marks }).filter((a) => !bt.length || bt.includes(a.student.batch_id));
+      if (!list.length) return { text: 'Nobody stands out right now: no one is low twice in a row, falling over three tests, or often absent.' };
+      return { text: `${list.length} student${list.length === 1 ? '' : 's'} need${list.length === 1 ? 's' : ''} attention in tests:`, items: list.slice(0, 8).map((a) => ({ studentId: a.student.id, name: a.student.name, sub: a.reasons[0], amount: null, noOpen: true })), hint: list.length > 8 ? `…and ${list.length - 8} more.` : '' };
+    }
     default:
       return null;
   }

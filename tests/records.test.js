@@ -71,6 +71,12 @@ describe('tests and marks', () => {
     expect(ask('who is weakest in class 11').items[0].name).toBe('Aditya Saha');
     expect(ask('who was absent in the last test').items.map((i) => i.name)).toEqual(['Aditya Paul']);
   });
+  it('who needs attention', () => {
+    const more = [...marks, mk('e1', 's2', 15), mk('e3', 's2', 10)];
+    const r = runRecords({ intent: 'exam_alerts' }, { ...ctx, exams: [...exams, { id: 'e0', batch_id: 'b11', name: 'UT-0', total: 50, held_on: '2026-09-01' }], marks: [...more, mk('e0', 's5', 5)] });
+    expect(r.text).toMatch(/attention|Nobody stands out/);
+    expect(recordsIntent('who is falling behind in tests', { today }).intent).toBe('exam_alerts');
+  });
   it('one student across tests', () => {
     const t = ask('what did Aarav score').text;
     expect(t).toMatch(/UT-2.*45 \/ 50 \(90%\)/s);

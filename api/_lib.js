@@ -5,6 +5,7 @@ import { addMonths, monthLabel, monthsText } from '../src/lib/dates.js';
 import { fillTemplate, rupees } from '../src/lib/format.js';
 import { keyboardFor, langOf, paidButton, T } from './_i18n.js';
 import { shape } from '../src/lib/shape.js';
+import { monthReport, reportText } from '../src/lib/insights.js';
 
 const env = (k) => process.env[k] || '';
 export const config = () => ({
@@ -213,13 +214,26 @@ export async function headsUpOwner(owner, settings) {
 export async function summaryOwner(owner, settings) {
   const t = istNow();
   if (!settings.summary || !settings.teacher_chat_id || t.day !== 1) return { sent: 0 };
+  return sendReport(owner, settings.teacher_chat_id, addMonths(t.month, -1));
+}
+
+// The full monthly report to the teacher's own Telegram (on the 1st by itself, or from the Report screen's button).
+export async function sendReport(owner, chatId, month) {
+  const t = istNow();
   const data = await loadData(owner);
-  const month = addMonths(t.month, -1);
-  const v = monthView(data, month);
-  const owing = v.batches.flatMap((b) => b.rows.filter((r) => r.owes).map((r) => r.student.name)).sort();
-  const lines = [`Fee summary for ${monthLabel(month)}`, `Collected ${rupees(v.collected)} of ${rupees(v.expected)}`, `${v.paidCount} paid · ${v.dueCount} still due (${rupees(v.pending)})`];
-  if (owing.length) lines.push('', `Still to pay: ${owing.slice(0, 15).join(', ')}${owing.length > 15 ? ` and ${owing.length - 15} more` : ''}`);
-  const r = await sendTelegram(settings.teacher_chat_id, lines.join('\n'));
+  // admissions and tests are extra: if they cannot be read the fee part is still sent
+  let apps = [];
+  let exams = [];
+  let marks = [];
+  try {
+    apps = (await all('applications', owner)).filter((a) => !a.deleted_at);
+    exams = await all('exams', owner);
+    marks = await all('exam_marks', owner);
+  } catch {
+    /* fees only */
+  }
+  const report = monthReport({ data, apps, exams, marks, month, today: t.date });
+  const r = await sendTelegram(chatId, reportText(report));
   return { sent: r.ok ? 1 : 0 };
 }
 

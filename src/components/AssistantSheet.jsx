@@ -6,8 +6,7 @@ import { answer, fromIntent, SUGGESTIONS } from '../lib/assistant/engine';
 import { askAI } from '../lib/assistant/ai';
 import { RECORD_INTENTS, recordsIntent, runRecords } from '../lib/assistant/records';
 import { toEnglish } from '../lib/assistant/lang';
-import { loadApplications } from '../lib/admissions';
-import { loadAllExams } from '../lib/exams';
+import { loadServerData } from '../lib/serverData';
 import { monthLabel, todayISO } from '../lib/dates';
 
 const WELCOME = {
@@ -15,14 +14,7 @@ const WELCOME = {
   text: 'Hi! Ask me who has or has not paid, how much was collected or is still to come, how many applications came in, how a test went, or how to do something in the app.',
 };
 
-// Applications and test marks live on the server: fetched when a question needs them, kept for a minute.
-let recCache = null;
-async function loadRecords() {
-  if (recCache && Date.now() - recCache.at < 60000) return recCache;
-  const [apps, ex] = await Promise.all([loadApplications(), loadAllExams()]);
-  recCache = { at: Date.now(), apps, exams: ex.exams, marks: ex.exam_marks };
-  return recCache;
-}
+const loadRecords = () => loadServerData();
 const RECORDS_OFFLINE = 'Admissions and test marks are kept online, so I need internet for those. Try again when you are connected.';
 
 // The conversation lives for this visit, so tapping a student and coming back keeps it. A reload starts fresh.
