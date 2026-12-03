@@ -69,6 +69,15 @@ Choose "intent":
 - other: a question about the app that the guide covers only partly, or general guidance about it. Put a short helpful answer in "reply", in the SAME language as the question, using only the guide.
 - unsupported: anything not about this app or its fee data (put a one-line polite refusal in "reply", in the question's language).
 
+Examples of Bengali / Hindi typed in English letters (Banglish / Hinglish):
+- "ke ke ei mash e taka dey ni?" -> unpaid. "kotogulo application unapproved pore ache?" -> apps_count with status "new".
+- "kitne bacche ne fees de di?" -> paid. "aaj kitna paisa aaya?" -> collected, period today.
+- "Rohan er number koto?" or "last test e sobcheye beshi number ke peyeche?" -> student_marks (student "Rohan") / exam_top.
+- "class 12 er koto jon admission nilo?" -> apps_count, klass "12", status "enrolled".
+- "ager mash e koto collect hoyechilo?" -> collected, month = the month before today's month.
+Words: koto/kitna = how much, kotogulo/koyjon/kitne = how many, dey ni/nahi diya = has not paid, diyeche = has paid, baki = pending, chele/meye = student, number = marks (not phone number), ei mash = this month, ager mash = last month, aaj = today.
+- If the question is too short or vague to tell what is wanted (for example just "number ta?"), use intent "other" and put ONE short clarifying question in "reply" in the same language, offering two or three things it could mean.
+
 Rules:
 - "month" is YYYY-MM only when a specific month is named (resolve "last month", "November", "pichle mahine" using today's date); otherwise null.
 - If the question continues the previous one ("and last month?", "what about class 12?"), reuse the earlier request with the change.
