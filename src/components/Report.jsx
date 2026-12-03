@@ -2,8 +2,9 @@ import { Icon } from './Icons';
 import { dateLabel, monthLabel } from '../lib/dates';
 import { feeFor } from '../lib/calc';
 import { download, rupees, toCsv } from '../lib/format';
+import ReportInsights from './ReportInsights';
 
-export default function Report({ view, month, onClose, onOpenBatch }) {
+export default function Report({ view, data, today, month, onClose, onOpenBatch }) {
   function exportCsv() {
     const rows = [['Batch', 'Student', 'Student phone', 'Parent phone', 'Month', 'Status', 'Amount received', 'Balance due', 'Date paid', 'Note']];
     for (const v of view.batches) {
@@ -41,11 +42,14 @@ export default function Report({ view, month, onClose, onOpenBatch }) {
         </div>
 
         <div className="print-area">
-          <h1>Fee report · {monthLabel(month)}</h1>
+          <h1>Monthly report · {monthLabel(month)}</h1>
           <p className="muted">
             Collected {rupees(view.collected)} · Pending {rupees(view.pending)} · {view.paidCount} paid, {view.dueCount} due
           </p>
 
+          {data && <ReportInsights data={data} month={month} today={today} />}
+
+          <h2 className="rp-h2">Fee details by student</h2>
           {view.batches.map((v) => (
             <section key={v.batch.id}>
               <h3>

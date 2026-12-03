@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
 import { createExam, deleteExam, getResultsAuto, loadExams, loadMarks, loadMarksFor, saveMarks, sendResults, setResultsAuto } from '../lib/exams';
 import { examStats, num, pct } from '../lib/marks';
+import { rankingText, weakAlerts } from '../lib/insights';
 import { todayISO, dateLabel } from '../lib/dates';
 
 export default function ExamsSheet({ onClose, batch, students, flash }) {
   const [exams, setExams] = useState(null);
   const [stats, setStats] = useState({});
+  const [allMarks, setAllMarks] = useState([]);
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
@@ -24,6 +26,7 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
       const by = {};
       for (const e of list) by[e.id] = examStats(marks.filter((m) => m.exam_id === e.id));
       setStats(by);
+      setAllMarks(marks);
     } catch {
       setErr('Couldn’t load tests. You need internet, and the tests tables must exist in Supabase.');
     }
@@ -42,6 +45,8 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
       setAuto(!on);
     }
   };
+
+  const attention = useMemo(() => (exams && allMarks.length ? weakAlerts({ data: { students: students.filter((x) => x.batch_id === batch.id), batches: [batch] }, exams, marks: allMarks }) : []), [exams, allMarks, students, batch]);
 
   const formOk = form.name.trim() && Number(form.total) > 0 && form.held_on;
   const add = async () => {
@@ -119,6 +124,14 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
       )}
 
       {exams && !exams.length && !adding && <p className="muted">No tests yet. Add one, then type each student’s marks.</p>}
+      {attention.length > 0 && !adding && (
+        <div className="attn">
+          <b>Needs attention ({attention.length})</b>
+          {attention.slice(0, 6).map((a) => (
+            <div key={a.student.id}><span>{a.student.name}</span><small>{a.reasons.join('; ')}</small></div>
+          ))}
+        </div>
+      )}
       {exams?.map((e) => {
         const st = stats[e.id];
         return (
@@ -164,6 +177,20 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
       })
       .catch(() => setResult('Couldn’t load the marks. Are you online?'));
   }, [exam.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shareRanking = async () => {
+    const rows = roster.map((s) => ({ student_id: s.id, score: draft[s.id]?.absent || draft[s.id]?.score === '' ? null : Number(draft[s.id]?.score), absent: !!draft[s.id]?.absent }));
+    const text = rankingText(exam, batch.name, roster, rows);
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  };
 
   const total = Number(exam.total);
   const bad = (id) => {
@@ -289,6 +316,9 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
               {armed ? 'Tap again to send' : pending ? `Send results (${pending} new)` : 'Send results (nothing new)'}
             </button>
           )}
+          <button className="btn secondary" disabled={!live.count} onClick={shareRanking} style={{ marginTop: 8 }}>
+            Share ranking
+          </button>
           {result && (
             <p className="small" role="status" style={{ marginTop: 10 }}>
               {result}
