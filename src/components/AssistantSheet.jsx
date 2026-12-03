@@ -5,6 +5,7 @@ import { rupees } from '../lib/format';
 import { answer, fromIntent, SUGGESTIONS } from '../lib/assistant/engine';
 import { askAI } from '../lib/assistant/ai';
 import { RECORD_INTENTS, recordsIntent, runRecords } from '../lib/assistant/records';
+import { toEnglish } from '../lib/assistant/lang';
 import { loadApplications } from '../lib/admissions';
 import { loadAllExams } from '../lib/exams';
 import { monthLabel, todayISO } from '../lib/dates';
@@ -51,12 +52,13 @@ export default function AssistantSheet({ data, onClose, onOpenStudent, onOpenApp
     const history = msgsRef.current.flatMap((m, i, all) => (m.role === 'bot' && m.intent && all[i - 1]?.role === 'user' ? [{ q: all[i - 1].text, intent: m.intent }] : []));
     setMsgs((m) => [...m, { role: 'user', text: q }]);
     // admissions and test marks come from the server
-    const rec = recordsIntent(q, { today });
+    const q2 = toEnglish(q);
+    const rec = recordsIntent(q2, { today }) || recordsIntent(q, { today });
     if (rec) {
       setBusy(true);
       try {
         const [recs] = await Promise.all([loadRecords(), new Promise((res) => setTimeout(res, 500))]);
-        const out = runRecords(rec, { data, today, ...recs }, q);
+        const out = runRecords(rec, { data, today, ...recs }, q2 || q);
         setMsgs((m) => [...m, { role: 'bot', ...(out || { text: 'I could not work that out. Try “how many new applications?” or “what was the last test’s average?”.', soft: true }) }]);
       } catch {
         setMsgs((m) => [...m, { role: 'bot', text: RECORDS_OFFLINE, soft: true }]);
@@ -68,7 +70,7 @@ export default function AssistantSheet({ data, onClose, onOpenStudent, onOpenApp
     }
     let r = null;
     try {
-      r = answer(q, { data, today, month });
+      r = answer(q, { data, today, month }) || (q2 && q2 !== q.toLowerCase() ? answer(q2, { data, today, month }) : null);
     } catch {
       r = null;
     }
