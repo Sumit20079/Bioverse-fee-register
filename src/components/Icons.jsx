@@ -19,6 +19,7 @@ const make = (d) => (props) => (
 export const Icon = {
   Dots: make(<><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>),
   Filter: make(<path d="M4 6h16M7 12h10M10 18h4" />),
+  Send: make(<path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z" />),
   Left: make(<path d="M15 6l-6 6 6 6" />),
   Right: make(<path d="M9 6l6 6-6 6" />),
   Home: make(<><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>),
