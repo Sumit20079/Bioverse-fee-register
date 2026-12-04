@@ -12,7 +12,7 @@ export function parseBackup(text) {
     throw new Error('This file is not a Fee Register backup. Use a file from “Download backup”.');
   }
   // Backups made before admissions were included have no `applications` list (null = "not in this file").
-  return { batches: j.batches, students: j.students, payments: j.payments, applications: Array.isArray(j.applications) ? j.applications : null, exams: Array.isArray(j.exams) ? j.exams : null, exam_marks: Array.isArray(j.exam_marks) ? j.exam_marks : null, exported_at: j.exported_at };
+  return { batches: j.batches, students: j.students, payments: j.payments, applications: Array.isArray(j.applications) ? j.applications : null, exams: Array.isArray(j.exams) ? j.exams : null, exam_marks: Array.isArray(j.exam_marks) ? j.exam_marks : null, class_days: Array.isArray(j.class_days) ? j.class_days : null, exported_at: j.exported_at };
 }
 
 // `current` is everything in the database right now, including Recently deleted.
@@ -68,6 +68,17 @@ export function planRestore(file, current) {
       else skipped++;
     }
   }
+  // Attendance: only days whose batch exists and that are not already recorded (same id, or same batch and date).
+  const classDays = [];
+  if (current.class_days && file.class_days) {
+    const ids = have(current.class_days);
+    const slots = new Set(current.class_days.map((d) => `${d.batch_id}|${d.held_on}`));
+    for (const d of file.class_days) {
+      if (!d.id || ids.has(d.id) || slots.has(`${d.batch_id}|${d.held_on}`)) continue;
+      if (allBatches.has(d.batch_id)) classDays.push(d);
+      else skipped++;
+    }
+  }
   return {
     batches,
     students,
@@ -75,11 +86,12 @@ export function planRestore(file, current) {
     applications,
     exams,
     marks,
+    classDays,
     testsInFile: file.exams ? file.exams.length : null,
     skipped,
     appsInFile: file.applications ? file.applications.length : null,
     appsUnchecked: !!file.applications && !haveApps,
     inFile: { batches: file.batches.length, students: file.students.length, payments: file.payments.length },
-    total: batches.length + students.length + payments.length + applications.length + exams.length + marks.length,
+    total: batches.length + students.length + payments.length + applications.length + exams.length + marks.length + classDays.length,
   };
 }

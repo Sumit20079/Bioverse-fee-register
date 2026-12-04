@@ -207,6 +207,10 @@ export default function RemindersSheet({ onClose, onChanged, flash }) {
             <input type="checkbox" checked={s.receipts !== false} onChange={(e) => set({ receipts: e.target.checked })} />
             <span>Send a “payment received” message when I record a payment</span>
           </label>
+          <label className="check" style={{ marginBottom: 12 }}>
+            <input type="checkbox" checked={s.attendance_auto !== false} onChange={(e) => set({ attendance_auto: e.target.checked })} />
+            <span>Send each parent last month’s attendance on the 1st</span>
+          </label>
 
           <button className="btn" disabled={busy} onClick={save}>
             Save

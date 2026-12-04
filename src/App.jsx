@@ -7,6 +7,7 @@ import MessagesSheet from './components/MessagesSheet';
 import ClaimsSheet from './components/ClaimsSheet';
 import AssistantSheet from './components/AssistantSheet';
 import ExamsSheet from './components/ExamsSheet';
+import AttendanceSheet from './components/AttendanceSheet';
 import Admissions from './components/Admissions';
 import AdmissionStats from './components/AdmissionStats';
 import StatFilterSheet from './components/StatFilterSheet';
@@ -17,6 +18,7 @@ import ApplicationEdit from './components/ApplicationEdit';
 import EnrollSheet from './components/EnrollSheet';
 import { NO_FILTERS, STAT_FILTERS, STATUS_LABEL, counsellingPending, scholarshipPending, filterApplications, statApps, loadAllApplications, loadApplications, loadDeletedApplications, restoreApplications, applicationsCsvRows, newApplicantCount, possibleDuplicates, purgeApplication, restoreApplication, studentFromApplication, updateApplication } from './lib/admissions';
 import { loadAllExams, restoreExams } from './lib/exams';
+import { loadAllClassDays, restoreClassDays } from './lib/classdays';
 import { backupNow, claimedStudents, finishClaim, loadLinked, sendReceipt, unreadCount } from './lib/telegram';
 import { currentMonth, longDateLabel, monthLabel, monthsBetween, todayISO } from './lib/dates';
 import { dueList, feeOn, monthView, staleSettled, withBatchMove, withFeeChange } from './lib/calc';
@@ -482,6 +484,9 @@ function Register() {
       try {
         if (navigator.onLine !== false) testData = await loadAllExams();
       } catch {}
+      try {
+        if (navigator.onLine !== false) testData = { ...(testData || {}), class_days: await loadAllClassDays() };
+      } catch {}
       const out = { app: 'bioverse-fee-register', version: 3, exported_at: new Date().toISOString(), ...dump, ...(applications ? { applications } : {}), ...(testData || {}) };
       download(`fee-register-backup-${todayISO()}.json`, JSON.stringify(out, null, 2), 'application/json');
       const base = `${dump.students.length} students, ${dump.payments.length} payments`;
@@ -540,6 +545,7 @@ function Register() {
         onEditStudent={(student) => setSheet({ type: 'student', student })}
         onEditBatch={() => setSheet({ type: 'batch', batch: detail.batch })}
         onTests={isDemo ? undefined : () => setSheet({ type: 'exams', batchId: detail.batch.id })}
+        onAttendance={isDemo ? undefined : () => setSheet({ type: 'attendance', batchId: detail.batch.id })}
         onAddStudent={() => addStudent(detail.batch.id)}
         onDeleteMany={(ids, done) => setSheet({ type: 'bulkdelete', ids, done })}
         onMoveMany={(ids, done) => setSheet({ type: 'move', ids, done })}
@@ -985,6 +991,9 @@ function Register() {
           try {
             if (navigator.onLine !== false) Object.assign(cur, await loadAllExams());
           } catch {}
+          try {
+            if (navigator.onLine !== false) cur.class_days = await loadAllClassDays();
+          } catch {}
           return cur;
         }}
         onClose={closeBack}
@@ -995,6 +1004,7 @@ function Register() {
                 await backend.restore(plan);
                 await restoreApplications(plan.applications || []);
                 if (plan.exams?.length || plan.marks?.length) await restoreExams(plan.exams, plan.marks);
+                if (plan.classDays?.length) await restoreClassDays(plan.classDays);
                 if (plan.applications?.length) loadApps();
               },
               [
@@ -1063,6 +1073,9 @@ function Register() {
   } else if (sheet?.type === 'exams') {
     const batch = data.batches.find((b) => b.id === sheet.batchId);
     sheetEl = batch ? <ExamsSheet onClose={close} batch={batch} students={data.students} flash={flash} /> : null;
+  } else if (sheet?.type === 'attendance') {
+    const batch = data.batches.find((b) => b.id === sheet.batchId);
+    sheetEl = batch ? <AttendanceSheet onClose={close} batch={batch} students={data.students} today={todayISO()} flash={flash} /> : null;
   } else if (sheet?.type === 'claims') {
     sheetEl = (
       <ClaimsSheet

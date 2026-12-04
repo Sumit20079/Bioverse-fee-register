@@ -62,6 +62,7 @@ export default function RestoreSheet({ loadCurrent, onRestore, onClose }) {
             {plan.applications.length > 0 && <li>{plural(plan.applications.length, 'admission application')}</li>}
             {plan.exams?.length > 0 && <li>{plural(plan.exams.length, 'test')}</li>}
             {plan.marks?.length > 0 && <li>{plural(plan.marks.length, 'mark')}</li>}
+            {plan.classDays?.length > 0 && <li>{plural(plan.classDays.length, 'attendance day')}</li>}
           </ul>
           {plan.appsUnchecked && <p className="hint">Admission applications in this file weren&apos;t checked because there&apos;s no internet. Restore again when online to bring them back.</p>}
           {plan.skipped > 0 && <p className="hint">{plural(plan.skipped, 'row')} in the file can&apos;t be restored because the student or batch they belong to isn&apos;t in the file.</p>}

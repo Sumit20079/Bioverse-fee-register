@@ -42,7 +42,7 @@ function StatusPill({ status, name, onClick }) {
   );
 }
 
-export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditStudent, onEditBatch, onAddStudent, onDeleteMany, onMoveMany, onTests, onStudentMenu, initialFilter }) {
+export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditStudent, onEditBatch, onAddStudent, onDeleteMany, onMoveMany, onTests, onAttendance, onStudentMenu, initialFilter }) {
   const fee = feeFor(v.batch, month);
   const [filter, setFilterRaw] = useState(initialFilter || 'all');
   const [selecting, setSelecting] = useState(false);
@@ -130,6 +130,11 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
         {v.total > 0 && (
           <button className={'chip' + (selecting ? ' on' : '')} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
             {selecting ? 'Done' : 'Select'}
+          </button>
+        )}
+        {onAttendance && (
+          <button className="chip" onClick={onAttendance}>
+            Attendance
           </button>
         )}
         {onTests && (
