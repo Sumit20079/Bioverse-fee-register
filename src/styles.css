@@ -1031,3 +1031,32 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .attn { border: 1px solid var(--line); border-left: 4px solid #b3261e; border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
 .attn div { display: flex; flex-direction: column; font-size: 14px; }
 .attn small { color: var(--muted); }
+
+/* attendance */
+.att-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px; }
+.att-date > label, .att-date > div { position: relative; flex: 1; text-align: center; display: flex; flex-direction: column; }
+.att-date small { color: var(--muted); }
+.att-date input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.att-hold { display: flex; align-items: center; gap: 10px; padding: 8px 2px; font-size: 14px; }
+.att-tip { margin: 6px 0; color: var(--muted); font-size: 14px; }
+.att-count { padding: 8px 12px; border-radius: 12px; background: var(--primary-tint); color: var(--primary-ink); font-size: 14px; margin-bottom: 8px; position: sticky; top: 0; z-index: 1; }
+.att-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.att-row { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: 14px; border: 1px solid var(--line); background: #fff; text-align: left; font-size: 15px; }
+.att-row .n { flex: 1; font-weight: 600; }
+.att-pill { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #e7f3e4; color: #1b6b2f; }
+.att-row.gone { border-color: #d4574a; background: #fdecea; }
+.att-row.gone .att-pill { background: #d4574a; color: #fff; }
+.att-bar { display: flex; flex-direction: column; gap: 8px; position: sticky; bottom: 0; padding: 12px 0 4px; background: linear-gradient(transparent, var(--bg, #fff) 30%); margin-top: 12px; }
+.att-send { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.att-send > div { display: flex; flex-direction: column; min-width: 0; }
+.att-send small { color: var(--muted); }
+.att-send .sbtn { flex: none; height: 38px; }
+.att-send .sbtn.done { color: var(--muted); }
+.att-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.att-seg button { height: 40px; border-radius: 20px; border: 1px solid var(--field); background: transparent; font-weight: 600; color: var(--ink); }
+.att-seg button.on { background: var(--primary-tint); border-color: var(--primary); color: var(--primary-ink); }
+.att-student { margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.att-month { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 2px; }
+.att-month .bar { height: 6px; border-radius: 3px; background: #f4d9d5; overflow: hidden; margin: 4px 0; }
+.att-month .bar i { display: block; height: 100%; background: var(--primary); }
+.att-month small { color: var(--muted); }

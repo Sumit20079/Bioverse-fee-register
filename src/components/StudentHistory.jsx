@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Sheet from './Sheet';
 import MarksTrend from './MarksTrend';
+import StudentAttendance from './StudentAttendance';
 import { Icon } from './Icons';
 import { currentMonth, dateLabel, monthLabel, monthsBetween } from '../lib/dates';
 import { feeOn, monthStatus } from '../lib/calc';
@@ -33,6 +34,7 @@ function TelegramRow({ student, count }) {
 // Every month for one student, newest first. Tap a month to record or edit its payment.
 export default function StudentHistory({ student, batch, batches, payments, tg, onPay, onEdit, onClose }) {
   const [marksOpen, setMarksOpen] = useState(false);
+  const [attOpen, setAttOpen] = useState(false);
   const byMonth = new Map();
   for (const p of payments) byMonth.set(p.month, [...(byMonth.get(p.month) || []), p]);
   const months = new Set(monthsBetween(student.joined_month, currentMonth()));
@@ -68,6 +70,11 @@ export default function StudentHistory({ student, batch, batches, payments, tg, 
       )}
 
       {tg && tgLink(student) && <TelegramRow student={student} count={tg.count} />}
+
+      <button type="button" className="sbtn" style={{ margin: '8px 8px 0 0' }} aria-expanded={attOpen} onClick={() => setAttOpen(!attOpen)}>
+        {attOpen ? 'Hide attendance' : 'Attendance'}
+      </button>
+      {attOpen && <StudentAttendance student={student} />}
 
       <button type="button" className="sbtn" style={{ margin: '8px 0' }} aria-expanded={marksOpen} onClick={() => setMarksOpen(!marksOpen)}>
         {marksOpen ? 'Hide test marks' : 'Test marks and trend'}

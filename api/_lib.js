@@ -6,6 +6,7 @@ import { fillTemplate, rupees } from '../src/lib/format.js';
 import { keyboardFor, langOf, paidButton, T } from './_i18n.js';
 import { shape } from '../src/lib/shape.js';
 import { monthReport, reportText } from '../src/lib/insights.js';
+import { attendanceMessage, studentMonth } from '../src/lib/attendance.js';
 
 const env = (k) => process.env[k] || '';
 export const config = () => ({
@@ -235,6 +236,45 @@ export async function sendReport(owner, chatId, month) {
   const report = monthReport({ data, apps, exams, marks, month, today: t.date });
   const r = await sendTelegram(chatId, reportText(report));
   return { sent: r.ok ? 1 : 0 };
+}
+
+// Month-end attendance to parents connected on Telegram (one batch, or every batch). Each parent gets their own language.
+export async function sendAttendance(owner, month, batchId = null) {
+  const batchQ = batchId ? `&batch_id=eq.${batchId}` : '';
+  const students = (await db('GET', `students?select=id,name,batch_id,joined_month,active&owner_id=eq.${owner}&active=eq.true&deleted_at=is.null${batchQ}`)) || [];
+  const days = (await db('GET', `class_days?select=batch_id,held_on,held,absent&owner_id=eq.${owner}&held_on=gte.${month}-01&held_on=lte.${month}-31${batchQ}`)) || [];
+  const chats = (await db('GET', `parent_chats?select=*&owner_id=eq.${owner}`)) || [];
+  const out = { sent: 0, failed: 0, students: 0, noParent: 0 };
+  for (const s of students) {
+    const stat = studentMonth(days, s, month);
+    if (!stat.held) continue;
+    const mine = chats.filter((c) => c.student_id === s.id);
+    if (!mine.length) {
+      out.noParent += 1;
+      continue;
+    }
+    let any = false;
+    for (const c of mine) {
+      const r = await sendTelegram(c.chat_id, attendanceMessage(langOf(c), { name: s.name, month, stat }));
+      if (r.ok) {
+        out.sent += 1;
+        any = true;
+      } else out.failed += 1;
+      if (r.gone) await db('DELETE', `parent_chats?id=eq.${c.id}`);
+    }
+    if (any) out.students += 1;
+  }
+  return out;
+}
+
+// On the 1st of each month: last month's attendance goes to the parents (once, unless the teacher switched it off).
+export async function attendanceOwner(owner, settings) {
+  const t = istNow();
+  const month = addMonths(t.month, -1);
+  if (settings.attendance_auto === false || t.day !== 1 || settings.attendance_sent_month === month) return { sent: 0 };
+  const r = await sendAttendance(owner, month);
+  await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { attendance_sent_month: month });
+  return r;
 }
 
 // One announcement to every connected parent (all students, or one batch). A parent linked to two kids gets it once.

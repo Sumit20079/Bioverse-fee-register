@@ -23,8 +23,8 @@ async function sendFile(chatId, name, content, caption, type = 'application/json
 }
 
 export async function backupOwner(owner, { date }) {
-  const [batches, students, payments, applications, exams, exam_marks] = await Promise.all(['batches', 'students', 'payments', 'applications', 'exams', 'exam_marks'].map((t) => all(t, owner)));
-  const backup = buildBackup({ batches, students, payments, applications, exams, exam_marks });
+  const [batches, students, payments, applications, exams, exam_marks, class_days] = await Promise.all(['batches', 'students', 'payments', 'applications', 'exams', 'exam_marks', 'class_days'].map((t) => all(t, owner)));
+  const backup = buildBackup({ batches, students, payments, applications, exams, exam_marks, class_days });
   const json = JSON.stringify(backup);
   const name = backupName(date);
   const line = summaryLine(backup);

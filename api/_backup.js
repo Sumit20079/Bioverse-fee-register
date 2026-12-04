@@ -4,13 +4,14 @@ export const KEEP_DAYS = 30;
 export const backupName = (date) => `fee-register-backup-${date}.json`;
 
 // The same shape as Settings → Download backup, so Restore from backup reads it as it is.
-export function buildBackup({ batches, students, payments, applications, exams = [], exam_marks = [] }, now = new Date()) {
-  return { app: 'bioverse-fee-register', version: 3, exported_at: now.toISOString(), automatic: true, batches, students, payments, applications, exams, exam_marks };
+export function buildBackup({ batches, students, payments, applications, exams = [], exam_marks = [], class_days = [] }, now = new Date()) {
+  return { app: 'bioverse-fee-register', version: 3, exported_at: now.toISOString(), automatic: true, batches, students, payments, applications, exams, exam_marks, class_days };
 }
 
 export const summaryLine = (b) => {
   const base = `${b.students.length} students, ${b.payments.length} payments, ${b.applications.length} applications`;
-  return b.exams ? `${base}, ${b.exams.length} tests, ${b.exam_marks.length} marks` : base;
+  const t = b.exams ? `${base}, ${b.exams.length} tests, ${b.exam_marks.length} marks` : base;
+  return b.class_days && b.class_days.length ? `${t}, ${b.class_days.length} attendance days` : t;
 };
 
 // Marksheet files that have not been sent to Telegram yet, oldest application first. Each file is sent once;
