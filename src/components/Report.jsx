@@ -1,10 +1,26 @@
+import { useState } from 'react';
 import { Icon } from './Icons';
+import { sendReportNow } from '../lib/serverData';
 import { dateLabel, monthLabel } from '../lib/dates';
 import { feeFor } from '../lib/calc';
 import { download, rupees, toCsv } from '../lib/format';
 import ReportInsights from './ReportInsights';
 
 export default function Report({ view, data, today, month, onClose, onOpenBatch }) {
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState('');
+  async function sendToTelegram() {
+    setSending(true);
+    setSent('');
+    try {
+      await sendReportNow(month);
+      setSent('Sent to your Telegram.');
+    } catch (e) {
+      setSent(e.message);
+    }
+    setSending(false);
+  }
+
   function exportCsv() {
     const rows = [['Batch', 'Student', 'Student phone', 'Parent phone', 'Month', 'Status', 'Amount received', 'Balance due', 'Date paid', 'Note']];
     for (const v of view.batches) {
@@ -39,7 +55,11 @@ export default function Report({ view, data, today, month, onClose, onOpenBatch 
           <button className="sbtn" onClick={() => window.print()}>
             <Icon.Printer width={18} height={18} /> Print / Save PDF
           </button>
+          <button className="sbtn tg" disabled={sending} onClick={sendToTelegram} aria-label="Send this report to my Telegram">
+            <Icon.Send width={18} height={18} /> {sending ? 'Sending…' : 'Telegram'}
+          </button>
         </div>
+        {sent && <p className="no-print small" role="status" style={{ margin: 0 }}>{sent}</p>}
 
         <div className="print-area">
           <h1>Monthly report · {monthLabel(month)}</h1>

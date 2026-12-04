@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadServerData, sendReportNow } from '../lib/serverData';
+import { loadServerData } from '../lib/serverData';
 import { monthReport } from '../lib/insights';
 import { dateLabel } from '../lib/dates';
 import { num } from '../lib/marks';
@@ -15,8 +15,6 @@ const Delta = ({ now, before, unit = '' }) => {
 export default function ReportInsights({ data, month, today }) {
   const [srv, setSrv] = useState(null);
   const [off, setOff] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -28,18 +26,6 @@ export default function ReportInsights({ data, month, today }) {
   }, [month]);
 
   const r = monthReport({ data, apps: srv?.apps || [], exams: srv?.exams || [], marks: srv?.marks || [], month, today });
-  const send = async () => {
-    setBusy(true);
-    setMsg('');
-    try {
-      await sendReportNow(month);
-      setMsg('Sent to your Telegram.');
-    } catch (e) {
-      setMsg(e.message);
-    }
-    setBusy(false);
-  };
-
   return (
     <div className="rp">
       <div className="rp-grid">
@@ -138,10 +124,6 @@ export default function ReportInsights({ data, month, today }) {
         </section>
       )}
 
-      <div className="no-print rp-send">
-        <button className="sbtn" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send this to my Telegram'}</button>
-        {msg && <small role="status">{msg}</small>}
-      </div>
     </div>
   );
 }

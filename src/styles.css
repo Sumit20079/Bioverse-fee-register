@@ -183,7 +183,10 @@ h1, h2, p { margin: 0; }
 .report td.num, .report th.num { text-align: right; }
 .report h3 { margin: 12px 0 4px; font-size: 15px; }
 .report .tot td { font-weight: 700; border-bottom: 0; }
-.report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.report-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.report-actions .sbtn { width: 100%; padding: 0 10px; }
+.report-actions .sbtn.tg { border: 2px solid var(--primary); color: var(--primary); }
+.report-actions .sbtn:disabled { opacity: .6; }
 
 @media print {
   body * { visibility: hidden; }
