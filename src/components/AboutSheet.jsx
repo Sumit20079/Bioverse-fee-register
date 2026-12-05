@@ -14,7 +14,7 @@ export default function AboutSheet({ onClose }) {
   return (
     <Sheet title="About" onClose={onClose}>
       <div className="aboutcard">
-        <img src="/icon.svg" alt="" width="56" height="56" />
+        <img src="/bv-logo.png" alt="" width="64" height="47" style={{ objectFit: 'contain' }} />
         <div>
           <b>Fee Register</b>
           <small>Version {__APP_VERSION__} · updated {__BUILD_DATE__}</small>

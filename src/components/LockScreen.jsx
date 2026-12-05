@@ -25,6 +25,7 @@ export default function LockScreen({ onUnlock, onForgot }) {
   };
   return (
     <div className={'lockscreen' + (phase === 'leaving' ? ' leaving' : '')} role="dialog" aria-modal="true" aria-label="App locked">
+      <img className="brandlogo" src="/bv-logo.png" alt="" width="72" height="53" style={{ height: 53 }} />
       <PinPad title="Enter your PIN" hint="Fee Register is locked" success={phase !== 'idle'} check={check} />
       <button type="button" className="forgot" onClick={() => (armed ? onForgot() : setArmed(true))}>
         {armed ? 'Tap again: sign out and remove this PIN' : 'Forgot PIN?'}

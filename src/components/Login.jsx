@@ -20,6 +20,7 @@ export default function Login() {
     <div className="center">
       <form className="login" onSubmit={submit}>
         <div>
+          <img className="brandlogo" src="/bv-logo.png" alt="Bio-Verse" width="96" height="71" />
           <h1>Fee Register</h1>
           <p className="muted">Sign in to see who has paid.</p>
         </div>
