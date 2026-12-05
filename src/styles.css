@@ -1064,3 +1064,6 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .rp-head { display: flex; align-items: center; gap: 12px; }
 .rp-head img { height: 41px; width: auto; flex: none; }
 .rp-head h1 { margin: 0; }
+
+.brandlogo { display: block; height: 71px; width: auto; margin: 0 0 10px; }
+.lockscreen .brandlogo { margin: 0 auto 12px; }
