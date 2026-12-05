@@ -1060,3 +1060,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .att-month .bar { height: 6px; border-radius: 3px; background: #f4d9d5; overflow: hidden; margin: 4px 0; }
 .att-month .bar i { display: block; height: 100%; background: var(--primary); }
 .att-month small { color: var(--muted); }
+
+.rp-head { display: flex; align-items: center; gap: 12px; }
+.rp-head img { height: 41px; width: auto; flex: none; }
+.rp-head h1 { margin: 0; }

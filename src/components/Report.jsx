@@ -62,7 +62,10 @@ export default function Report({ view, data, today, month, onClose, onOpenBatch 
         {sent && <p className="no-print small" role="status" style={{ margin: 0 }}>{sent}</p>}
 
         <div className="print-area">
-          <h1>Monthly report · {monthLabel(month)}</h1>
+          <div className="rp-head">
+            <img src="/bv-logo.png" alt="" width="56" height="41" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            <h1>Monthly report · {monthLabel(month)}</h1>
+          </div>
           <p className="muted">
             Collected {rupees(view.collected)} · Pending {rupees(view.pending)} · {view.paidCount} paid, {view.dueCount} due
           </p>
