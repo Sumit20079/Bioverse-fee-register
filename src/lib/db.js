@@ -80,6 +80,8 @@ const studentRow = (s) => ({
   batch_id: s.batch_id,
   joined_month: asDate(s.joined_month),
   active: s.active ?? true,
+  // only sent when it changes, so saving a student still works before supabase/add-left-month.sql has been run
+  ...(s.left_month === undefined ? {} : { left_month: s.left_month ? asDate(s.left_month) : null }),
 });
 
 // Insert-or-update with a client-made id, so a row created offline keeps its id when it reaches the server.
@@ -99,7 +101,7 @@ const remote = {
     ]);
     return {
       batches,
-      students: students.map((s) => ({ ...s, joined_month: asMonth(s.joined_month) })),
+      students: students.map((s) => ({ ...s, joined_month: asMonth(s.joined_month), ...(s.left_month ? { left_month: asMonth(s.left_month) } : {}) })),
       payments: payments.map((p) => ({ ...p, month: asMonth(p.month) })),
     };
   },

@@ -137,6 +137,7 @@ export function monthReport({ data, apps = [], exams = [], marks = [], month, to
   const students = {
     active: data.students.filter((s) => s.active).length,
     inactive: data.students.filter((s) => !s.active).length,
+    left: data.students.filter((s) => !s.active && String(s.left_month || '').slice(0, 7) === month).map((s) => ({ name: s.name, batch: batchName.get(s.batch_id) || '' })),
     joined: data.students.filter((s) => String(s.joined_month).slice(0, 7) === month).map((s) => ({ name: s.name, batch: batchName.get(s.batch_id) || '' })),
   };
 
@@ -147,6 +148,7 @@ export function monthReport({ data, apps = [], exams = [], marks = [], month, to
   const worst = [...fees.byBatch].filter((b) => b.pending > 0).sort((a, b) => b.pending - a.pending)[0];
   if (worst) notes.push(`Most still to collect: ${worst.name}, ${worst.due} student${worst.due === 1 ? '' : 's'} (₹${worst.pending.toLocaleString('en-IN')}).`);
   if (long.length) notes.push(`${long.length} student${long.length === 1 ? ' owes' : 's owe'} 3 or more months: ${long.slice(0, 5).map((d) => d.student.name).join(', ')}${long.length > 5 ? '…' : ''}.`);
+  if (students.left.length) notes.push(`${students.left.length} student${students.left.length === 1 ? '' : 's'} left this month: ${students.left.slice(0, 5).map((x) => x.name).join(', ')}${students.left.length > 5 ? '…' : ''}.`);
   const parts = fees.topOwing.filter((o) => o.part).length;
   if (parts) notes.push(`${parts} part payment${parts === 1 ? ' is' : 's are'} still waiting for the balance.`);
   if (admissions.waiting) notes.push(`${admissions.waiting} application${admissions.waiting === 1 ? ' has' : 's have'} waited more than 3 days with no counselling.`);
@@ -179,7 +181,7 @@ export function reportText(r) {
     L.push('', 'TESTS');
     for (const t of r.tests) L.push(`• ${t.name} (${t.batch}): ${t.average === null ? 'no marks yet' : `average ${num(t.average)}/${num(t.total)} (${num(t.averagePct)}%), ${t.taken} took it${t.absent ? `, ${t.absent} absent` : ''}${t.below ? `, ${t.below} below ${PASS_PCT}%` : ''}`}`);
   }
-  L.push('', 'STUDENTS', `${r.students.active} active${r.students.joined.length ? ` · ${r.students.joined.length} joined this month` : ''}${r.students.inactive ? ` · ${r.students.inactive} inactive` : ''}`);
+  L.push('', 'STUDENTS', `${r.students.active} active${r.students.joined.length ? ` · ${r.students.joined.length} joined this month` : ''}${r.students.left.length ? ` · ${r.students.left.length} left this month (${r.students.left.slice(0, 6).map((x) => x.name).join(', ')}${r.students.left.length > 6 ? '…' : ''})` : ''}${r.students.inactive ? ` · ${r.students.inactive} inactive in all` : ''}`);
   if (r.alerts.length) L.push('', 'NEEDS ATTENTION', ...r.alerts.slice(0, 6).map((a) => `• ${a.name} (${a.batch}): ${a.reasons.join('; ')}`));
   if (r.notes.length) L.push('', 'WORTH NOTING', ...r.notes.map((n) => `• ${n}`));
   return L.join('\n');

@@ -43,7 +43,7 @@ export default function ReportInsights({ data, month, today }) {
         <div className="rp-card">
           <small>Students</small>
           <b>{r.students.active}</b>
-          <small>{r.students.joined.length ? `${r.students.joined.length} joined this month` : 'none joined this month'}</small>
+          <small>{`${r.students.joined.length} joined · ${r.students.left.length} left`}</small>
         </div>
         <div className="rp-card">
           <small>Applications</small>
