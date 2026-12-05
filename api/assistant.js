@@ -22,7 +22,7 @@ function limited(owner) {
 }
 
 // (records.js in the app holds the same lists; the API cannot import it because that file uses extensionless imports)
-export const INTENTS = ['unpaid', 'paid', 'old_dues', 'collected', 'pending', 'student_status', 'fees', 'count', 'help', 'apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts', 'other', 'unsupported'];
+export const INTENTS = ['unpaid', 'paid', 'old_dues', 'collected', 'pending', 'student_status', 'fees', 'count', 'help', 'apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts', 'att_absent', 'att_student', 'att_low', 'students_left', 'other', 'unsupported'];
 export const APP_STATUSES = ['new', 'counselled', 'enrolled', 'dropped'];
 export const APP_CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12', 'Dropper', '11+NEET', '12+NEET'];
 export const PERIODS = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year'];
@@ -65,6 +65,8 @@ Choose "intent":
 - exam_last: how the latest test went (average, highest). Set "batches" when a class is named.
 - exam_top: toppers of the latest test. exam_low: weakest scores of the latest test. exam_absent: who was absent in the latest test.
 - exam_alerts: which students are falling behind / need attention in tests (low or dropping marks, often absent).
+- att_absent: who was absent in class (set "period" today/yesterday etc.; "batches" when a class is named). att_student: how a particular student's attendance is ("student" = the name). att_low: who has the lowest / worst attendance this month.
+- students_left: which students left (stopped coming) this month or last month (set "period" this_month/last_month).
 - student_marks: what a particular student scored in tests ("student" = the name).
 - help: asking what a part of the app is or how to do something that matches an item of the guide below (set "help_id" to that item's id).
 - other: a question about the app that the guide covers only partly, or general guidance about it. Put a short helpful answer in "reply", in the SAME language as the question, using only the guide.

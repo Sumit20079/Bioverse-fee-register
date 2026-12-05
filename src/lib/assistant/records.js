@@ -3,11 +3,12 @@
 import { addDays } from '../collections';
 import { addMonths, dateLabel, monthLabel } from '../dates';
 import { weakAlerts } from '../insights';
+import { batchMonth, shortDay, studentMonth } from '../attendance';
 
 const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s+]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (q, re) => re.test(q);
 
-export const RECORD_INTENTS = ['apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts'];
+export const RECORD_INTENTS = ['apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts', 'att_absent', 'att_student', 'att_low', 'students_left'];
 export const APP_STATUSES = ['new', 'counselled', 'enrolled', 'dropped'];
 export const APP_CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12', 'Dropper', '11+NEET', '12+NEET'];
 const STATUS_WORD = { new: 'new', counselled: 'counselled', enrolled: 'enrolled', dropped: 'dropped' };
@@ -20,9 +21,14 @@ const dayOf = (iso) => new Date(Date.parse(iso) + 330 * 60000).toISOString().sli
 const ADM = /\b(admission|admissions|application|applications|applied|apply|applicant|applicants|enquiry|enquiries|inquiry|counsel|counselled|counselling|counseling|enrolled|enroll|enrol|new joiners?|joined us)\b/;
 const EXAM = /\b(test|tests|exam|exams|marks|mark|score|scored|scores|topper|toppers|rank|result|results|absent|average|avg|attention|declining|dropping|behind|failed|fail|passed|topped|weak|weakest|worst|poorest|lowest|highest)\b/;
 
+// attendance (class days) and students who left; a question that mentions tests or marks stays a test question
+const ATT = /\b(attendance|attend|attended|attending|absent|absentees?|present|bunked?|missed (the )?class|came to class|no show|irregular|truant)\b/;
+const TESTW = /\b(test|tests|exam|exams|marks|mark|score|scores|scored|topper|toppers|result|results)\b/;
+const LEFT = /\b(left|leave|leaving|quit|quitting|stopped coming|dropped out|discontinued|leavers?)\b/;
+
 export const wantsRecords = (question) => {
   const q = clean(question);
-  return has(q, ADM) || has(q, EXAM);
+  return has(q, ADM) || has(q, EXAM) || has(q, ATT) || has(q, LEFT);
 };
 
 function periodIn(q, today) {
@@ -63,8 +69,10 @@ export function recordsIntent(question, { today }) {
   const q = clean(question);
   if (!q) return null;
   const adm = has(q, ADM);
-  const exam = has(q, EXAM);
-  if (!adm && !exam) return null;
+  const att = has(q, ATT) && !has(q, TESTW);
+  if (!adm && has(q, LEFT) && has(q, /\b(students?|who|how many|anyone|anybody|kids|children|left)\b/) && !att && !has(q, /\b(fees?|dues?|paid|pay|unpaid|owe)\b/)) return { intent: 'students_left', period: periodIn(q, today) };
+  const exam = has(q, EXAM) && !att;
+  if (!adm && !exam && !att) return null;
   const listy = has(q, /\b(who|which|list|show|names?|everyone|anyone|see)\b/);
   const counting = has(q, /\bhow many\b|\bcount\b|\bnumber of\b|\btotal\b/);
 
@@ -80,6 +88,12 @@ export function recordsIntent(question, { today }) {
     const who = q.match(/\b(?:did|has|have|is|was)\s+([a-z]+(?:\s+[a-z]+)?)\s+(?:apply|applied|enrol+ed|join(?:ed)?|admitted)\b/) || q.match(/\b(?:application|admission)\s+(?:of|for)\s+([a-z]+(?:\s+[a-z]+)?)\b/) || q.match(/\b([a-z]+(?:\s+[a-z]+)?)\s+s\s+(?:application|admission)\b/);
     if (who && !has(who[1], /^(any|anyone|someone|somebody|everyone|new|the|students?|we|you|they|many|more)\b/)) return { intent: 'applicant', student: who[1] };
     return p;
+  }
+
+  if (att) {
+    if (has(q, /\b(irregular|lowest|least|worst|poor|poorest|low|truant|bunk|bunked|bunks|most absent|often absent|frequently)\b/)) return { intent: 'att_low', period: periodIn(q, today) };
+    if (listy || counting) return { intent: 'att_absent', period: periodIn(q, today) };
+    return { intent: 'att_student', student: q, period: periodIn(q, today) };
   }
 
   // tests and marks
@@ -239,6 +253,89 @@ function studentMarks(p, ctx) {
   return { text: `${s.name}’s recent tests:\n${lines.join('\n')}${avg != null && taken.length > 1 ? `\nAverage across ${taken.length} tests: ${fmt(avg)}%.` : ''}` };
 }
 
+// ----- attendance -----
+
+const todayWord = (d, today) => (d === today ? 'today' : d === addDays(today, -1) ? 'yesterday' : `on ${dateLabel(d)}`);
+const perOf = (p, ctx) => (typeof p.period === 'string' ? periodIn(p.period.replace(/_/g, ' '), ctx.today) : p.period || null);
+const liveName = (ctx) => new Map(ctx.data.students.map((s) => [s.id, s]));
+const batchNameOf = (ctx, id) => (ctx.data.allBatches || ctx.data.batches).find((b) => b.id === id)?.name || '';
+
+function absentAnswer(p, ctx, q) {
+  const days = ctx.days || [];
+  if (!days.length) return { text: 'No attendance has been marked yet. Open a batch and tap Attendance to start.' };
+  const bt = batchOf(p, ctx, q).map((b) => b.id);
+  const per = perOf(p, ctx);
+  const scope = days.filter((d) => (!bt.length || bt.includes(d.batch_id)) && d.held_on <= ctx.today);
+  let rows;
+  let label;
+  if (per) {
+    rows = scope.filter((d) => d.held_on >= per.start && d.held_on <= per.end);
+    label = per.start === per.end ? todayWord(per.start, ctx.today) : per.label;
+  } else {
+    const last = scope.map((d) => d.held_on).sort().pop();
+    rows = scope.filter((d) => d.held_on === last);
+    label = last ? todayWord(last, ctx.today) : '';
+  }
+  const names = bt.length ? ` for ${bt.map((id) => batchNameOf(ctx, id)).join(', ')}` : '';
+  if (!rows.length) {
+    const lastDay = scope.map((d) => d.held_on).sort().pop();
+    return { text: `Attendance has not been marked ${label || 'for that day'}${names}.`, hint: lastDay ? `The last day marked was ${dateLabel(lastDay)}. Ask “who was absent” to see it.` : '' };
+  }
+  const held = rows.filter((d) => d.held !== false);
+  if (!held.length) return { text: `No class was held ${label}${names} (marked as a holiday).` };
+  const stu = liveName(ctx);
+  const count = new Map();
+  for (const d of held) for (const id of d.absent || []) if (stu.has(id)) count.set(id, (count.get(id) || 0) + 1);
+  const single = new Set(held.map((d) => d.held_on)).size === 1;
+  const list = [...count.entries()].sort((a, b) => b[1] - a[1]);
+  if (!list.length) return { text: `Everyone was present ${label}${names}. 🎉` };
+  const items = list.slice(0, 15).map(([id, n]) => ({ studentId: id, name: stu.get(id).name, sub: single ? batchNameOf(ctx, stu.get(id).batch_id) : `${n} day${n === 1 ? '' : 's'} absent`, amount: null, noOpen: true }));
+  return { text: `${list.length} absent ${label}${names}${single && held.length > 1 ? ` (${held.length} batches)` : ''}:`, items, hint: list.length > 15 ? `…and ${list.length - 15} more.` : '' };
+}
+
+function attStudent(p, ctx) {
+  const STOPW = new Set(['how', 'many', 'days', 'day', 'was', 'were', 'did', 'does', 'is', 'the', 'attendance', 'attend', 'attended', 'attending', 'absent', 'present', 'class', 'classes', 'for', 'and', 'tell', 'show', 'this', 'last', 'month', 'his', 'her', 'what', 'much', 'come', 'came', 'missed', 'miss', 'percent', 'percentage', 'regular', 'irregular', 'week', 'today', 'yesterday', 'please', 'who', 'which', 'list', 'everyone', 'anyone', 'students', 'student', 'there', 'are', 'any', 'total', 'count', 'number', 'morning', 'evening', 'batch', 'times']);
+  const words = clean(p.student).split(' ').filter((w) => w.length >= 3 && !STOPW.has(w));
+  if (!words.length) return p.soft ? null : absentAnswer(p, ctx, p.student);
+  const hits = ctx.data.students.filter((s) => {
+    const n = clean(s.name).split(' ');
+    return words.every((w) => n.some((x) => x === w || x.startsWith(w)));
+  });
+  if (!hits.length) return p.soft ? null : absentAnswer(p, ctx, p.student);
+  if (hits.length > 1) return { text: `I found ${hits.length} students with that name. Which one do you mean?`, items: hits.slice(0, 8).map((s) => ({ studentId: s.id, name: s.name, sub: batchNameOf(ctx, s.batch_id), amount: null, askMarks: true })) };
+  const s = hits[0];
+  const per = perOf(p, ctx);
+  const month = per && per.label !== 'today' && per.label !== 'yesterday' ? per.start.slice(0, 7) : ctx.today.slice(0, 7);
+  const st = studentMonth(ctx.days || [], s, month);
+  if (!st.held) return { text: `No classes have been marked for ${s.name}’s batch in ${monthLabel(month)} yet.` };
+  return { text: `${s.name} in ${monthLabel(month)}: present ${st.present} of ${st.held} days (${fmt(st.pct)}%).${st.absent ? ` Absent on ${st.absentDates.map((d) => shortDay(d)).join(', ')}.` : ' No absences. 🎉'}` };
+}
+
+function attLow(p, ctx, q) {
+  const per = perOf(p, ctx);
+  const month = per && per.label !== 'today' && per.label !== 'yesterday' ? per.start.slice(0, 7) : ctx.today.slice(0, 7);
+  const bt = batchOf(p, ctx, q).map((b) => b.id);
+  const days = ctx.days || [];
+  const students = ctx.data.students.filter((s) => !bt.length || bt.includes(s.batch_id));
+  const rows = batchMonth(days, students, month).filter((r) => r.stat.absent > 0).sort((a, b) => a.stat.pct - b.stat.pct || b.stat.absent - a.stat.absent);
+  if (!days.length || !batchMonth(days, students, month).length) return { text: `No attendance has been marked for ${monthLabel(month)} yet.` };
+  if (!rows.length) return { text: `Nobody has missed a class in ${monthLabel(month)}. 🎉` };
+  return { text: `Lowest attendance in ${monthLabel(month)}:`, items: rows.slice(0, 8).map((r) => ({ studentId: r.student.id, name: r.student.name, sub: `${fmt(r.stat.pct)}% · absent ${r.stat.absent} of ${r.stat.held} days`, amount: null, noOpen: true })), hint: rows.length > 8 ? `…and ${rows.length - 8} more.` : '' };
+}
+
+// ----- students who left -----
+
+function leftAnswer(p, ctx) {
+  const per = perOf(p, ctx);
+  const month = per && per.label !== 'today' && per.label !== 'yesterday' ? per.start.slice(0, 7) : ctx.today.slice(0, 7);
+  const gone = ctx.data.students.filter((s) => !s.active);
+  const mine = gone.filter((s) => String(s.left_month || '').slice(0, 7) === month);
+  const undated = gone.filter((s) => !s.left_month).length;
+  const note = undated ? `${undated} more ${undated === 1 ? 'is' : 'are'} marked Left with no date (before dates were tracked).` : '';
+  if (!mine.length) return { text: `Nobody was marked as left in ${monthLabel(month)}.${note ? ' ' + note : ''}` };
+  return { text: `${mine.length} student${mine.length === 1 ? '' : 's'} left in ${monthLabel(month)}:`, items: mine.slice(0, 12).map((s) => ({ studentId: s.id, name: s.name, sub: batchNameOf(ctx, s.batch_id), amount: null, noOpen: true })), hint: note };
+}
+
 // p = a request from recordsIntent() or from the AI; ctx = { data, today, apps, exams, marks }
 export function runRecords(p, ctx, question = '') {
   switch (p.intent) {
@@ -262,6 +359,15 @@ export function runRecords(p, ctx, question = '') {
       if (!list.length) return { text: 'Nobody stands out right now: no one is low twice in a row, falling over three tests, or often absent.' };
       return { text: `${list.length} student${list.length === 1 ? '' : 's'} need${list.length === 1 ? 's' : ''} attention in tests:`, items: list.slice(0, 8).map((a) => ({ studentId: a.student.id, name: a.student.name, sub: a.reasons[0], amount: null, noOpen: true })), hint: list.length > 8 ? `…and ${list.length - 8} more.` : '' };
     }
+    case 'att_absent':
+      // "how many days was Riya absent" counts as a student question when a student is named
+      return attStudent({ ...p, student: question, soft: true }, ctx) || absentAnswer(p, ctx, question);
+    case 'att_student':
+      return attStudent({ ...p, student: p.student || question }, ctx);
+    case 'att_low':
+      return attLow(p, ctx, question);
+    case 'students_left':
+      return leftAnswer(p, ctx);
     default:
       return null;
   }

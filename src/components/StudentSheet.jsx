@@ -28,6 +28,8 @@ export default function StudentSheet({ student, batches, defaultBatchId, month, 
       move_from: moveFrom,
       joined_month: joined,
       active,
+      // the month they left: stamped when Still attending is switched off, cleared when it is switched back on
+      left_month: active ? (student?.left_month ? null : undefined) : student?.left_month || currentMonth(),
     });
     if (!ok) setBusy(false);
   }
