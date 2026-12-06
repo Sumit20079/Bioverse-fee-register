@@ -48,6 +48,7 @@ export const Icon = {
   Info: make(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>),
   Backspace: make(<><path d="M21 5H9l-6 7 6 7h12z" /><path d="M13 9.5l5 5m0-5l-5 5" /></>),
   Lock: make(<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>),
+  Attendance: make(<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" /></>),
   Form: make(<><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M9 8h6M9 12h6M9 16h3" /></>),
   Chart: make(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
   Copy: make(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>),
