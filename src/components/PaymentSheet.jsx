@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
+import ReceiptSheet from './ReceiptSheet';
+import { receiptNo } from '../lib/receipt';
 import { dateLabel, longDateLabel, monthLabel, todayISO } from '../lib/dates';
 import { feeOn, monthStatus } from '../lib/calc';
 import { receiptContact, receiptText, rupees, waLink } from '../lib/format';
@@ -23,6 +25,7 @@ export default function PaymentSheet({ student, batch, batches, month: initialMo
   const [note, setNote] = useState('');
   const [waive, setWaive] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showReceipt, setShowReceipt] = useState(false);
 
   function load(id) {
     const r = id ? rows.find((x) => x.id === id) : null;
@@ -183,6 +186,12 @@ export default function PaymentSheet({ student, batch, batches, month: initialMo
           Add another payment
         </button>
       )}
+      {editingRow && receiptNo(editingRow) && (
+        <button className="btn secondary" onClick={() => setShowReceipt(true)}>
+          Receipt (print / save PDF)
+        </button>
+      )}
+      {showReceipt && editingRow && <ReceiptSheet student={student} batch={batch} month={month} payment={editingRow} balance={ms.balance} onClose={() => setShowReceipt(false)} />}
       {receiptHref && (
         <a className="btn secondary" href={receiptHref} target="_blank" rel="noreferrer">
           Send receipt to {rc.role.toLowerCase()} on WhatsApp

@@ -1075,3 +1075,23 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .att-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 15px; height: 100%; }
 .att-search svg { color: var(--muted); flex: none; }
 .att-filter { display: flex; gap: 8px; margin-bottom: 8px; }
+
+/* receipt */
+.rc-overlay { display: flex; flex-direction: column; z-index: 90; }
+.rc-actions { display: flex; justify-content: space-between; gap: 8px; padding: 14px 20px; }
+.rc-page { padding: 8px 20px 40px; }
+.rc-card { max-width: 520px; margin: 0 auto; border: 2px solid #2f6f3e; border-radius: 16px; padding: 22px 22px 18px; background: #fff; color: #14181f; }
+.rc-head { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #e3d9b0; padding-bottom: 14px; }
+.rc-head img { height: 47px; width: auto; flex: none; }
+.rc-head h1 { margin: 0; font-size: 24px; color: #2f6f3e; }
+.rc-head p { margin: 2px 0 0; font-size: 14px; color: #5b6472; letter-spacing: .06em; text-transform: uppercase; }
+.rc-meta { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 6px; }
+.rc-meta div, .rc-lines div { display: flex; flex-direction: column; gap: 2px; }
+.rc-meta dt, .rc-lines dt { font-size: 12px; color: #5b6472; }
+.rc-meta dd, .rc-lines dd { margin: 0; font-size: 15px; font-weight: 600; }
+.rc-amount { margin: 14px 0; padding: 14px; border-radius: 12px; background: #f1f6ee; text-align: center; }
+.rc-amount small { display: block; font-size: 12px; color: #5b6472; }
+.rc-amount b { font-size: 32px; color: #2f6f3e; }
+.rc-lines { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.rc-thanks { margin: 18px 0 0; text-align: center; font-weight: 600; color: #2f6f3e; }
+@media print { .rc-overlay { display: block; } .rc-card { break-inside: avoid; } }
