@@ -1067,3 +1067,11 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 
 .brandlogo { display: block; height: 71px; width: auto; margin: 0 0 10px; }
 .lockscreen .brandlogo { margin: 0 auto 12px; }
+
+.bd-actions { display: flex; gap: 10px; padding: 0 20px 12px; }
+.bd-act { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; border: 1px solid var(--primary); background: var(--primary-tint); color: var(--primary-ink); font-size: 15px; font-weight: 700; }
+.bd-act svg { width: 20px; height: 20px; }
+.att-search { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 12px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.att-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 15px; height: 100%; }
+.att-search svg { color: var(--muted); flex: none; }
+.att-filter { display: flex; gap: 8px; margin-bottom: 8px; }

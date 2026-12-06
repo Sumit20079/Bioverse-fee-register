@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
 import Avatar from './Avatar';
+import { Icon } from './Icons';
 import { clearClassDay, loadClassDays, saveClassDay, sendAttendanceTelegram } from '../lib/classdays';
 import { attendanceMessage, batchMonth, shortDay, studentMonth } from '../lib/attendance';
 import { addMonths, monthLabel } from '../lib/dates';
@@ -31,6 +32,8 @@ export default function AttendanceSheet({ batch, students, today, flash, onClose
   const [absent, setAbsent] = useState(new Set());
   const [held, setHeld] = useState(true);
   const [dirty, setDirty] = useState(false);
+  const [find, setFind] = useState('');
+  const [onlyAbsent, setOnlyAbsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const roster = useMemo(() => students.filter((s) => s.batch_id === batch.id && s.active).sort((a, b) => a.name.localeCompare(b.name)), [students, batch.id]);
 
@@ -47,6 +50,10 @@ export default function AttendanceSheet({ batch, students, today, flash, onClose
     setDirty(false);
   }, [days, date]);
 
+  const shown = useMemo(() => {
+    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+    return roster.filter((s) => (!onlyAbsent || absent.has(s.id)) && words.every((w) => s.name.toLowerCase().includes(w)));
+  }, [roster, find, onlyAbsent, absent]);
   const saved = days?.find((x) => x.held_on === date);
   const toggle = (id) => {
     setAbsent((a) => {
@@ -110,8 +117,21 @@ export default function AttendanceSheet({ batch, students, today, flash, onClose
             <b>{absent.size}</b> absent · <b>{Math.max(0, roster.length - absent.size)}</b> present of {roster.length}
           </div>
           {!days && !err && <p className="muted">Loading…</p>}
+          {roster.length > 8 && (
+            <label className="att-search">
+              <Icon.Search width={18} height={18} />
+              <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a student" aria-label="Search students" enterKeyHint="search" />
+            </label>
+          )}
+          {absent.size > 0 && (
+            <div className="att-filter">
+              <button type="button" className={'chip' + (onlyAbsent ? ' on' : '')} aria-pressed={onlyAbsent} onClick={() => setOnlyAbsent(!onlyAbsent)}>
+                Absent only ({absent.size})
+              </button>
+            </div>
+          )}
           <ul className="att-list">
-            {roster.map((s) => {
+            {shown.map((s) => {
               const gone = absent.has(s.id);
               return (
                 <li key={s.id}>
@@ -125,6 +145,7 @@ export default function AttendanceSheet({ batch, students, today, flash, onClose
             })}
           </ul>
           {!roster.length && <p className="muted">No students in this batch yet.</p>}
+          {roster.length > 0 && !shown.length && <p className="muted">{find.trim() ? `No student matches “${find.trim()}”.` : 'Nobody is marked absent.'}</p>}
         </>
       )}
       {!held && <p className="muted">This day will not count in anyone's attendance.</p>}

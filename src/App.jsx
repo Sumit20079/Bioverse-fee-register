@@ -528,6 +528,7 @@ function Register() {
         batches={data.batches}
         dues={dues}
         onOpen={(s) => setSheet({ type: 'history', studentId: s.id })}
+        onOpenBatch={(id) => { setSwipeDir(null); setTab('batches'); openBatch(id); }}
       />
     );
   } else if (tab === 'collected') {

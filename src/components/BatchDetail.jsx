@@ -117,6 +117,21 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
         </button>
       </div>
 
+      {(onAttendance || onTests) && (
+        <div className="bd-actions">
+          {onAttendance && (
+            <button className="bd-act" onClick={onAttendance}>
+              <Icon.Attendance /> Attendance
+            </button>
+          )}
+          {onTests && (
+            <button className="bd-act" onClick={onTests}>
+              <Icon.Form /> Tests
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="chips" role="group" aria-label="Filter students">
         {[
           ['all', `All ${v.total}`],
@@ -130,16 +145,6 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
         {v.total > 0 && (
           <button className={'chip' + (selecting ? ' on' : '')} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
             {selecting ? 'Done' : 'Select'}
-          </button>
-        )}
-        {onAttendance && (
-          <button className="chip" onClick={onAttendance}>
-            Attendance
-          </button>
-        )}
-        {onTests && (
-          <button className="chip" onClick={onTests}>
-            Tests
           </button>
         )}
         <button className="chip" onClick={onEditBatch}>
