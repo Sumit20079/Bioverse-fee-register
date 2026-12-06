@@ -215,6 +215,10 @@ export default function RemindersSheet({ onClose, onChanged, flash }) {
             <input type="checkbox" checked={s.attendance_alerts !== false} onChange={(e) => set({ attendance_alerts: e.target.checked })} />
             <span>Tell me when a student misses 3 classes in a row</span>
           </label>
+          <label className="check" style={{ marginBottom: 12 }}>
+            <input type="checkbox" checked={s.attendance_nudge !== false} onChange={(e) => set({ attendance_nudge: e.target.checked })} />
+            <span>Remind me when I forgot to mark attendance for a class day</span>
+          </label>
 
           <button className="btn" disabled={busy} onClick={save}>
             Save
