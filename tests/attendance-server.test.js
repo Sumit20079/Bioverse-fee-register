@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attendanceAlertOwner, attendanceOwner, attendanceText, sendAttendance } from '../api/_lib.js';
+import { attendanceAlertOwner, attendanceNudgeOwner, attendanceOwner, attendanceText, sendAttendance, sendReportCard } from '../api/_lib.js';
 
 // A tiny fake of Supabase REST + Telegram, enough for the attendance send.
 let sent;
@@ -35,7 +35,8 @@ beforeEach(() => {
     }
     if (u.includes('/students?')) { const m = /[?&]id=eq\.(\w+)/.exec(u); return json(m ? students.filter((x) => x.id === m[1]) : students); }
     if (u.includes('/class_days?')) return json(days);
-    if (u.includes('/parent_chats?')) return json(chats);
+    if (u.includes('/parent_chats?')) { const m = /student_id=eq\.(\w+)/.exec(u); return json(m ? chats.filter((c) => c.student_id === m[1]) : chats); }
+    if (u.includes('/batches?')) return json([{ id: 'b1', name: 'Class 10', fee: 800, fee_history: null }]);
     return json([]);
   }));
 });
@@ -110,5 +111,47 @@ describe('missing classes in a row (teacher heads-up)', () => {
     expect(en).toMatch(/Absent: 3 days|Absent: [1-3] day/);
     const bn = await attendanceText({ owner_id: 'owner1', student_id: 's2', lang: 'bn' });
     expect(bn).toMatch(/Riya Sen-এর উপস্থিতি/);
+  });
+});
+
+describe('forgot to mark attendance (morning nudge)', () => {
+  const nowIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const dayAgo = (n) => { const d = new Date(nowIst() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const settings = { teacher_chat_id: 999, att_nudge_sent: '' };
+  it('nudges when a batch that met on this weekday has nothing for yesterday', async () => {
+    days.length = 0;
+    days.push({ batch_id: 'b1', held_on: dayAgo(8), held: true });
+    const r = await attendanceNudgeOwner('owner1', settings);
+    expect(r.sent).toBe(1);
+    expect(sent[0].text).toMatch(/Attendance was not marked for/);
+    expect(sent[0].text).toMatch(/• Class 10/);
+    expect(patches.find((p) => p.body.att_nudge_sent).body.att_nudge_sent).toBe(dayAgo(1));
+  });
+  it('stays quiet when yesterday was marked, was never a class day, or was already nudged', async () => {
+    days.length = 0;
+    days.push({ batch_id: 'b1', held_on: dayAgo(8), held: true }, { batch_id: 'b1', held_on: dayAgo(1), held: true, absent: [] });
+    expect((await attendanceNudgeOwner('owner1', settings)).sent).toBe(0);
+    days.length = 0;
+    days.push({ batch_id: 'b1', held_on: dayAgo(8), held: false }, { batch_id: 'b1', held_on: dayAgo(3), held: true });
+    expect((await attendanceNudgeOwner('owner1', settings)).sent).toBe(0);
+    days.length = 0;
+    days.push({ batch_id: 'b1', held_on: dayAgo(8), held: true });
+    expect((await attendanceNudgeOwner('owner1', { ...settings, att_nudge_sent: dayAgo(1) })).sent).toBe(0);
+    expect((await attendanceNudgeOwner('owner1', { ...settings, attendance_nudge: false })).sent).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe('report card on Telegram', () => {
+  it('sends the card to that student’s parents in their language', async () => {
+    const r = await sendReportCard('owner1', 's2', '2026-12');
+    expect(r).toMatchObject({ sent: 1, parents: 1 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].chat_id).toBe(222);
+    expect(sent[0].text).toMatch(/রিপোর্ট কার্ড · Riya Sen/);
+  });
+  it('says so when the student does not exist', async () => {
+    const r = await sendReportCard('owner1', 'nobody', '2026-12');
+    expect(r).toMatchObject({ sent: 0, missing: true });
   });
 });

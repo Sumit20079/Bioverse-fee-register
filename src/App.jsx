@@ -678,6 +678,7 @@ function Register() {
           onPay={(s, m) => openPay(s, m, true)}
           onEdit={(s) => setSheet({ type: 'student', student: s })}
           onClose={closeBack}
+          flash={flash}
         />
       );
     }

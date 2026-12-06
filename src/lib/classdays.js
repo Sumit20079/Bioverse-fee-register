@@ -65,3 +65,13 @@ export async function restoreClassDays(rows) {
     if (r.error) throw r.error;
   }
 }
+
+// One student's report card to their parents on Telegram.
+export async function sendReportCardTelegram(studentId, month) {
+  need();
+  const { data } = await supabase.auth.getSession();
+  const r = await fetch('/api/reportcard', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ student_id: studentId, month }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Could not send. Try again.');
+  return j;
+}

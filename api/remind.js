@@ -1,7 +1,7 @@
 // Sends fee reminders to parents connected on Telegram.
 //  - Vercel's daily timer calls this with the cron secret: sends according to each teacher's schedule.
 //  - The app's "Send now" button calls it with the teacher's login: sends right away.
-import { attendanceAlertOwner, attendanceOwner, config, db, headsUpOwner, ok, ownerFromToken, remindOwner, summaryOwner } from './_lib.js';
+import { attendanceAlertOwner, attendanceNudgeOwner, attendanceOwner, config, db, headsUpOwner, ok, ownerFromToken, remindOwner, summaryOwner } from './_lib.js';
 
 const DEFAULTS = { mode: 'manual', day: 28, every_days: 3, message: null };
 
@@ -21,6 +21,7 @@ export default async function handler(req, res) {
           one.summary = await summaryOwner(s.owner_id, s);
           one.attendance = await attendanceOwner(s.owner_id, s);
           one.attendanceAlert = await attendanceAlertOwner(s.owner_id, s);
+          one.attendanceNudge = await attendanceNudgeOwner(s.owner_id, s);
         } catch (e) {
           one.error = String(e.message || e); // one teacher's problem must not stop the others
         }

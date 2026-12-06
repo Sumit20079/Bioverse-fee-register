@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Sheet from './Sheet';
 import MarksTrend from './MarksTrend';
 import StudentAttendance from './StudentAttendance';
+import ReportCardSheet from './ReportCardSheet';
 import { Icon } from './Icons';
 import { currentMonth, dateLabel, monthLabel, monthsBetween } from '../lib/dates';
 import { feeOn, monthStatus } from '../lib/calc';
@@ -32,7 +33,8 @@ function TelegramRow({ student, count }) {
 }
 
 // Every month for one student, newest first. Tap a month to record or edit its payment.
-export default function StudentHistory({ student, batch, batches, payments, tg, onPay, onEdit, onClose }) {
+export default function StudentHistory({ student, batch, batches, payments, tg, onPay, onEdit, onClose, flash }) {
+  const [cardOpen, setCardOpen] = useState(false);
   const [marksOpen, setMarksOpen] = useState(false);
   const [attOpen, setAttOpen] = useState(false);
   const byMonth = new Map();
@@ -71,6 +73,10 @@ export default function StudentHistory({ student, batch, batches, payments, tg, 
 
       {tg && tgLink(student) && <TelegramRow student={student} count={tg.count} />}
 
+      <button type="button" className="sbtn primary" style={{ margin: '8px 8px 0 0' }} onClick={() => setCardOpen(true)}>
+        Report card
+      </button>
+      {cardOpen && <ReportCardSheet student={student} batches={batches} payments={payments} tgCount={tg?.count || 0} flash={flash} onClose={() => setCardOpen(false)} />}
       <button type="button" className="sbtn" style={{ margin: '8px 8px 0 0' }} aria-expanded={attOpen} onClick={() => setAttOpen(!attOpen)}>
         {attOpen ? 'Hide attendance' : 'Attendance'}
       </button>

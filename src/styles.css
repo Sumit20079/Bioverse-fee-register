@@ -1095,3 +1095,11 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .rc-lines { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .rc-thanks { margin: 18px 0 0; text-align: center; font-weight: 600; color: #2f6f3e; }
 @media print { .rc-overlay { display: block; } .rc-card { break-inside: avoid; } }
+
+.rc-h { margin: 18px 0 6px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #2f6f3e; }
+.rc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rc-table th { text-align: left; font-size: 12px; color: #5b6472; font-weight: 600; padding: 4px 0; border-bottom: 1px solid #e3d9b0; }
+.rc-table td { padding: 7px 0; border-bottom: 1px solid #eef0f2; vertical-align: top; }
+.rc-table .num { text-align: right; white-space: nowrap; }
+.rc-table small { color: #5b6472; }
+.rc-sum { margin: 8px 0 0; font-size: 15px; }

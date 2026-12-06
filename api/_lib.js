@@ -6,6 +6,7 @@ import { fillTemplate, rupees } from '../src/lib/format.js';
 import { keyboardFor, langOf, paidButton, T } from './_i18n.js';
 import { shape } from '../src/lib/shape.js';
 import { monthReport, reportText } from '../src/lib/insights.js';
+import { reportCard, reportCardText } from '../src/lib/reportcard.js';
 import { absenceStreaks, attendanceMessage, shortDay, studentMonth } from '../src/lib/attendance.js';
 
 const env = (k) => process.env[k] || '';
@@ -301,6 +302,58 @@ export async function attendanceAlertOwner(owner, settings) {
   const lines = fresh.slice(0, 15).map((k) => `• ${k.student.name} (${batches.get(k.student.batch_id) || ''}): ${k.streak} classes in a row, since ${shortDay(k.since)}${k.student.parent_phone ? ` · parent ${k.student.parent_phone}` : ''}`);
   const r = await sendTelegram(settings.teacher_chat_id, `⚠️ Missing classes in a row\n${lines.join('\n')}${fresh.length > 15 ? `\n…and ${fresh.length - 15} more` : ''}\n\nMaybe worth a call to the parents.`);
   return { sent: r.ok ? fresh.length : 0 };
+}
+
+// One student's report card to their connected parents on Telegram, each in their own language.
+export async function sendReportCard(owner, studentId, month) {
+  const [st] = (await db('GET', `students?select=*&owner_id=eq.${owner}&id=eq.${studentId}`)) || [];
+  if (!st) return { sent: 0, missing: true };
+  const t = istNow();
+  const m = (d) => String(d).slice(0, 7);
+  const batches = await all('batches', owner);
+  const payments = (await db('GET', `payments?select=*&owner_id=eq.${owner}&student_id=eq.${studentId}`)) || [];
+  const data = shape({ batches, students: [{ ...st, joined_month: m(st.joined_month) }], payments: payments.map((p) => ({ ...p, month: m(p.month) })) });
+  const exams = (await db('GET', `exams?select=*&owner_id=eq.${owner}&batch_id=eq.${st.batch_id}`)) || [];
+  let marks = [];
+  if (exams.length) marks = (await db('GET', `exam_marks?select=*&exam_id=in.(${exams.map((e) => e.id).join(',')})`)) || [];
+  const days = (await db('GET', `class_days?select=batch_id,held_on,held,absent&owner_id=eq.${owner}&batch_id=eq.${st.batch_id}&held_on=gte.${addMonths(month, -2)}-01`)) || [];
+  const student = data.students.find((s) => s.id === studentId) || { ...st, joined_month: m(st.joined_month) };
+  const rc = reportCard({ student, data, exams, marks, days, month, today: t.date });
+  const chats = (await db('GET', `parent_chats?select=*&owner_id=eq.${owner}&student_id=eq.${studentId}`)) || [];
+  const out = { sent: 0, failed: 0, parents: chats.length };
+  for (const c of chats) {
+    const r = await sendTelegram(c.chat_id, reportCardText(rc, c.lang));
+    if (r.ok) out.sent += 1;
+    else out.failed += 1;
+    if (r.gone) await db('DELETE', `parent_chats?id=eq.${c.id}`);
+  }
+  return out;
+}
+
+// Every morning: if a batch that normally meets on yesterday's weekday has no attendance for yesterday, tell the teacher (once a day).
+export async function attendanceNudgeOwner(owner, settings) {
+  if (settings.attendance_nudge === false || !settings.teacher_chat_id) return { sent: 0 };
+  const t = istNow();
+  const dayAgo = (n) => {
+    const d = new Date(t.date + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const yesterday = dayAgo(1);
+  if (settings.att_nudge_sent === yesterday) return { sent: 0 };
+  const batches = (await db('GET', `batches?select=id,name&owner_id=eq.${owner}&deleted_at=is.null`)) || [];
+  const days = (await db('GET', `class_days?select=batch_id,held_on,held&owner_id=eq.${owner}&held_on=gte.${dayAgo(22)}`)) || [];
+  const regular = [dayAgo(8), dayAgo(15)]; // yesterday's weekday, one and two weeks back
+  const missing = batches.filter((b) => {
+    const mine = days.filter((d) => d.batch_id === b.id);
+    if (mine.some((d) => d.held_on === yesterday)) return false;
+    return regular.some((r) => mine.some((d) => d.held_on === r && d.held !== false));
+  });
+  if (!missing.length) return { sent: 0 };
+  await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { att_nudge_sent: yesterday });
+  const when = new Date(yesterday + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const r = await sendTelegram(settings.teacher_chat_id, `📅 Attendance was not marked for ${when}:\n${missing.map((b) => `• ${b.name}`).join('\n')}\n\nOpen Tools → Attendance and pick that day. If there was no class, mark it as a holiday so it is not counted.`);
+  return { sent: r.ok ? missing.length : 0 };
 }
 
 // One announcement to every connected parent (all students, or one batch). A parent linked to two kids gets it once.
