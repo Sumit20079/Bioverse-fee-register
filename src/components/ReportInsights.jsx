@@ -25,7 +25,7 @@ export default function ReportInsights({ data, month, today }) {
     };
   }, [month]);
 
-  const r = monthReport({ data, apps: srv?.apps || [], exams: srv?.exams || [], marks: srv?.marks || [], month, today });
+  const r = monthReport({ data, apps: srv?.apps || [], exams: srv?.exams || [], marks: srv?.marks || [], days: srv?.days || [], month, today });
   return (
     <div className="rp">
       <div className="rp-grid">
@@ -110,9 +110,25 @@ export default function ReportInsights({ data, month, today }) {
         </section>
       )}
 
+      {srv && r.attendance.byBatch.length > 0 && (
+        <section>
+          <h3>Attendance</h3>
+          <table>
+            <thead><tr><th>Batch</th><th className="num">Classes</th><th className="num">Attendance</th></tr></thead>
+            <tbody>
+              {r.attendance.byBatch.map((b) => (
+                <tr key={b.name}><td>{b.name}</td><td className="num">{b.held}</td><td className="num">{b.pct === null ? '–' : `${num(b.pct)}%`}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {r.attendance.mostAbsent.length > 0 && <p className="muted small">Most absences: {r.attendance.mostAbsent.map((a) => `${a.name} (${a.absent} of ${a.held})`).join(', ')}</p>}
+          {r.attendance.streaks.length > 0 && <p className="small"><b>Missing classes in a row:</b> {r.attendance.streaks.map((k) => `${k.name} (${k.streak})`).join(', ')}</p>}
+        </section>
+      )}
+
       {srv && r.alerts.length > 0 && (
         <section>
-          <h3>Needs attention in tests</h3>
+          <h3>Needs attention</h3>
           <ul className="rp-notes">{r.alerts.slice(0, 10).map((a) => <li key={a.name + a.batch}><b>{a.name}</b> <small className="muted">{a.batch}</small><br /><small>{a.reasons.join('; ')}</small></li>)}</ul>
         </section>
       )}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attendanceOwner, sendAttendance } from '../api/_lib.js';
+import { attendanceAlertOwner, attendanceOwner, attendanceText, sendAttendance } from '../api/_lib.js';
 
 // A tiny fake of Supabase REST + Telegram, enough for the attendance send.
 let sent;
@@ -33,7 +33,7 @@ beforeEach(() => {
       patches.push({ u, body: JSON.parse(init.body) });
       return json([]);
     }
-    if (u.includes('/students?')) return json(students);
+    if (u.includes('/students?')) { const m = /[?&]id=eq\.(\w+)/.exec(u); return json(m ? students.filter((x) => x.id === m[1]) : students); }
     if (u.includes('/class_days?')) return json(days);
     if (u.includes('/parent_chats?')) return json(chats);
     return json([]);
@@ -76,5 +76,39 @@ describe('automatic send on the 1st', () => {
   it('does nothing when switched off, or already sent for that month', async () => {
     expect((await attendanceOwner('o', { attendance_auto: false })).sent).toBe(0);
     expect(sent.length).toBe(0);
+  });
+});
+
+describe('missing classes in a row (teacher heads-up)', () => {
+  const nowIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const dayAgo = (n) => { const d = new Date(nowIst() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  beforeEach(() => {
+    days.length = 0;
+    days.push({ batch_id: 'b1', held_on: dayAgo(3), held: true, absent: ['s1'] }, { batch_id: 'b1', held_on: dayAgo(2), held: true, absent: ['s1'] }, { batch_id: 'b1', held_on: dayAgo(1), held: true, absent: ['s1', 's2'] });
+  });
+  it('tells the teacher once per streak', async () => {
+    const settings = { teacher_chat_id: 999, attendance_alerts: true, att_alert_state: {} };
+    const r = await attendanceAlertOwner('owner1', settings);
+    expect(r.sent).toBe(1);
+    expect(sent[0].chat_id).toBe(999);
+    expect(sent[0].text).toMatch(/Aarav Das .*3 classes in a row/);
+    expect(sent[0].text).not.toMatch(/Riya/);
+    const saved = patches.find((p) => p.body.att_alert_state).body.att_alert_state;
+    expect(saved).toEqual({ s1: dayAgo(3) });
+    sent.length = 0;
+    expect((await attendanceAlertOwner('owner1', { ...settings, att_alert_state: saved })).sent).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+  it('stays quiet when switched off or not connected', async () => {
+    expect((await attendanceAlertOwner('owner1', { teacher_chat_id: 999, attendance_alerts: false })).sent).toBe(0);
+    expect((await attendanceAlertOwner('owner1', { attendance_alerts: true })).sent).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+  it('lets a parent ask for attendance in their language', async () => {
+    const en = await attendanceText({ owner_id: 'owner1', student_id: 's1', lang: 'en' });
+    expect(en).toMatch(/Attendance for Aarav Das/);
+    expect(en).toMatch(/Absent: 3 days|Absent: [1-3] day/);
+    const bn = await attendanceText({ owner_id: 'owner1', student_id: 's2', lang: 'bn' });
+    expect(bn).toMatch(/Riya Sen-এর উপস্থিতি/);
   });
 });

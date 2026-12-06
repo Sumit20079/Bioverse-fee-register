@@ -67,6 +67,18 @@ describe('attendance questions', () => {
   });
 });
 
+describe('missing in a row', () => {
+  it('lists students who missed 3+ classes in a row', () => {
+    const c2 = { ...ctx, days: [day('b11', '2026-12-05', ['s2']), day('b11', '2026-12-04', ['s2']), day('b11', '2026-12-02', ['s2', 's1'])] };
+    const p = recordsIntent('who has been absent continuously?', { today });
+    expect(p.intent).toBe('att_streak');
+    const r = runRecords(p, c2, 'x');
+    expect(r.items.map((i) => i.name)).toEqual(['Riya Sen']);
+    expect(r.items[0].sub).toMatch(/3 classes in a row/);
+    expect(runRecords(p, { ...ctx, days: [day('b11', '2026-12-05', [])] }, 'x').text).toMatch(/Nobody has missed/);
+  });
+});
+
 describe('students who left', () => {
   it('lists who left this month and mentions undated ones', () => {
     const r = ask('who left this month?');
@@ -87,5 +99,31 @@ describe('monthly report', () => {
     const r = monthReport({ data: { ...data, payments: [], allBatches: data.allBatches }, exams: [], marks: [], apps: [], month: '2026-12', today });
     expect(r.students.left.map((s) => s.name)).toEqual(['Tara Bose']);
     expect(r.notes.join(' ')).toMatch(/1 student left this month: Tara Bose/);
+  });
+});
+
+import { absenceStreaks, attendanceSummary } from '../src/lib/attendance';
+describe('absence streaks and report attendance', () => {
+  const stu = [st('s1', 'Aarav Das', 'b11'), st('s2', 'Riya Sen', 'b11'), st('s3', 'Kabir Roy', 'b12')];
+  const d = [day('b11', '2026-12-05', ['s2', 's1']), day('b11', '2026-12-04', ['s2', 's1']), day('b11', '2026-12-03', [], false), day('b11', '2026-12-02', ['s2']), day('b11', '2026-12-01', [])];
+  it('counts classes missed one after another and skips holidays', () => {
+    const k = absenceStreaks(d, stu, '2026-12-06');
+    expect(k.map((x) => [x.student.name, x.streak, x.since])).toEqual([['Riya Sen', 3, '2026-12-02']]);
+  });
+  it('needs the latest class to be missed, and ignores days after today', () => {
+    expect(absenceStreaks([...d, day('b11', '2026-12-06', [])], stu, '2026-12-06')).toEqual([]);
+    expect(absenceStreaks([...d, day('b11', '2026-12-07', [])], stu, '2026-12-06')).toHaveLength(1);
+  });
+  it('summarises a month per batch', () => {
+    const s = attendanceSummary(d, stu, [b11, b12], '2026-12');
+    expect(s.byBatch).toEqual([{ name: b11.name, held: 4, students: 2, pct: 37.5 }]);
+    expect(s.mostAbsent[0]).toEqual({ name: 'Riya Sen', absent: 3, held: 4 });
+  });
+  it('shows up in the report and its text', async () => {
+    const { reportText } = await import('../src/lib/insights');
+    const r = monthReport({ data: { batches: [b11], allBatches: [b11], students: stu.slice(0, 2), payments: [] }, days: d, month: '2026-12', today: '2026-12-06' });
+    expect(r.attendance.streaks).toEqual([{ name: 'Riya Sen', batch: b11.name, streak: 3 }]);
+    expect(r.alerts.map((a) => a.name)).toContain('Riya Sen');
+    expect(reportText(r)).toMatch(/ATTENDANCE[\s\S]*37.5%[\s\S]*Missing classes in a row: Riya Sen \(3\)/);
   });
 });

@@ -47,3 +47,44 @@ export function attendanceMessage(lang, { name, month, stat }) {
   else L.push(bn ? 'একদিনও অনুপস্থিত ছিল না। দারুণ! 🎉' : 'No absences this month. Well done! 🎉');
   return L.join('\n');
 }
+
+// Students who have missed their latest classes one after another. Only held days count; a holiday neither breaks nor extends a streak.
+// `since` is the first day of the current streak, used to alert only once per streak.
+export function absenceStreaks(days, students, today, min = 3) {
+  const out = [];
+  for (const s of students) {
+    if (s.active === false) continue;
+    const from = String(s.joined_month || '').slice(0, 7);
+    const mine = days
+      .filter((d) => d.batch_id === s.batch_id && d.held !== false && d.held_on <= today && (!from || monthOf(d.held_on) >= from))
+      .sort((a, b) => b.held_on.localeCompare(a.held_on));
+    let n = 0;
+    let since = '';
+    for (const d of mine) {
+      if (!(d.absent || []).includes(s.id)) break;
+      n += 1;
+      since = d.held_on;
+    }
+    if (n >= min) out.push({ student: s, streak: n, since, last: mine[0].held_on });
+  }
+  return out.sort((a, b) => b.streak - a.streak || a.student.name.localeCompare(b.student.name));
+}
+
+// Per-batch attendance for a month and the students who missed the most classes.
+export function attendanceSummary(days, students, batches, month) {
+  const byBatch = [];
+  for (const b of batches) {
+    const rows = batchMonth(days, students.filter((s) => s.batch_id === b.id), month);
+    if (!rows.length) continue;
+    const held = new Set(days.filter((d) => d.batch_id === b.id && d.held !== false && monthOf(d.held_on) === month).map((d) => d.held_on)).size;
+    const present = rows.reduce((n, r) => n + r.stat.present, 0);
+    const possible = rows.reduce((n, r) => n + r.stat.held, 0);
+    byBatch.push({ name: b.name, held, students: rows.length, pct: possible ? Math.round((present / possible) * 1000) / 10 : null });
+  }
+  const mostAbsent = batchMonth(days, students, month)
+    .filter((r) => r.stat.absent > 0)
+    .sort((a, b) => b.stat.absent - a.stat.absent || a.student.name.localeCompare(b.student.name))
+    .slice(0, 5)
+    .map((r) => ({ name: r.student.name, absent: r.stat.absent, held: r.stat.held }));
+  return { byBatch, mostAbsent };
+}

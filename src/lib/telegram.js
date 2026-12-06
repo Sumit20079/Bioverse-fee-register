@@ -5,7 +5,7 @@ export const tgLink = (student) => (student?.tg_token ? `https://t.me/${BOT}?sta
 
 export const teacherLink = (token) => (token ? `https://t.me/${BOT}?start=${token}` : null);
 
-export const DEFAULT_SETTINGS = { mode: 'manual', day: 28, every_days: 3, message: '', receipts: true, warn_days: 0, summary: false, notify_connect: true, results_auto: false, attendance_auto: true };
+export const DEFAULT_SETTINGS = { mode: 'manual', day: 28, every_days: 3, message: '', receipts: true, warn_days: 0, summary: false, notify_connect: true, results_auto: false, attendance_auto: true, attendance_alerts: true };
 
 // Who is connected on Telegram, as Map(student id -> number of chats). Empty when offline or not set up yet.
 export async function loadLinked() {
@@ -33,7 +33,7 @@ export async function disconnectTeacher() {
 
 export async function saveSettings(s) {
   const { data: u } = await supabase.auth.getUser();
-  const row = { owner_id: u.user.id, mode: s.mode, day: Number(s.day), every_days: Number(s.every_days), message: s.message.trim() || null, receipts: s.receipts !== false, warn_days: Number(s.warn_days) || 0, summary: !!s.summary, notify_connect: s.notify_connect !== false, attendance_auto: s.attendance_auto !== false, updated_at: new Date().toISOString() };
+  const row = { owner_id: u.user.id, mode: s.mode, day: Number(s.day), every_days: Number(s.every_days), message: s.message.trim() || null, receipts: s.receipts !== false, warn_days: Number(s.warn_days) || 0, summary: !!s.summary, notify_connect: s.notify_connect !== false, attendance_auto: s.attendance_auto !== false, attendance_alerts: s.attendance_alerts !== false, updated_at: new Date().toISOString() };
   const { error } = await supabase.from('reminder_settings').upsert(row, { onConflict: 'owner_id' });
   if (error) throw error;
 }

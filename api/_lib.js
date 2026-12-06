@@ -6,7 +6,7 @@ import { fillTemplate, rupees } from '../src/lib/format.js';
 import { keyboardFor, langOf, paidButton, T } from './_i18n.js';
 import { shape } from '../src/lib/shape.js';
 import { monthReport, reportText } from '../src/lib/insights.js';
-import { attendanceMessage, studentMonth } from '../src/lib/attendance.js';
+import { absenceStreaks, attendanceMessage, shortDay, studentMonth } from '../src/lib/attendance.js';
 
 const env = (k) => process.env[k] || '';
 export const config = () => ({
@@ -233,7 +233,13 @@ export async function sendReport(owner, chatId, month) {
   } catch {
     /* fees only */
   }
-  const report = monthReport({ data, apps, exams, marks, month, today: t.date });
+  let days = [];
+  try {
+    days = await all('class_days', owner);
+  } catch {
+    /* attendance is optional */
+  }
+  const report = monthReport({ data, apps, exams, marks, days, month, today: t.date });
   const r = await sendTelegram(chatId, reportText(report));
   return { sent: r.ok ? 1 : 0 };
 }
@@ -275,6 +281,26 @@ export async function attendanceOwner(owner, settings) {
   const r = await sendAttendance(owner, month);
   await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { attendance_sent_month: month });
   return r;
+}
+
+// Every day: tell the teacher about students who have missed 3+ classes in a row. Once per streak, so it never nags.
+export async function attendanceAlertOwner(owner, settings) {
+  if (settings.attendance_alerts === false || !settings.teacher_chat_id) return { sent: 0 };
+  const t = istNow();
+  const students = (await db('GET', `students?select=id,name,batch_id,joined_month,active,phone,parent_phone&owner_id=eq.${owner}&active=eq.true&deleted_at=is.null`)) || [];
+  const from = new Date(t.date + 'T00:00:00Z');
+  from.setUTCDate(from.getUTCDate() - 45);
+  const days = (await db('GET', `class_days?select=batch_id,held_on,held,absent&owner_id=eq.${owner}&held_on=gte.${from.toISOString().slice(0, 10)}`)) || [];
+  const streaks = absenceStreaks(days, students, t.date);
+  const before = settings.att_alert_state || {};
+  const fresh = streaks.filter((k) => before[k.student.id] !== k.since);
+  const state = Object.fromEntries(streaks.map((k) => [k.student.id, k.since]));
+  if (JSON.stringify(state) !== JSON.stringify(before)) await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { att_alert_state: state });
+  if (!fresh.length) return { sent: 0 };
+  const batches = new Map(((await db('GET', `batches?select=id,name&owner_id=eq.${owner}`)) || []).map((b) => [b.id, b.name]));
+  const lines = fresh.slice(0, 15).map((k) => `• ${k.student.name} (${batches.get(k.student.batch_id) || ''}): ${k.streak} classes in a row, since ${shortDay(k.since)}${k.student.parent_phone ? ` · parent ${k.student.parent_phone}` : ''}`);
+  const r = await sendTelegram(settings.teacher_chat_id, `⚠️ Missing classes in a row\n${lines.join('\n')}${fresh.length > 15 ? `\n…and ${fresh.length - 15} more` : ''}\n\nMaybe worth a call to the parents.`);
+  return { sent: r.ok ? fresh.length : 0 };
 }
 
 // One announcement to every connected parent (all students, or one batch). A parent linked to two kids gets it once.
@@ -405,6 +431,20 @@ export async function sendResults(owner, examId) {
     }
   }
   return out;
+}
+
+// "/attendance": this month so far for this child (last month when this one has no classes yet).
+export async function attendanceText(chat) {
+  const L = T(langOf(chat));
+  const [st] = await db('GET', `students?select=id,name,batch_id,joined_month&id=eq.${chat.student_id}`);
+  if (!st) return L.gone;
+  const t = istNow();
+  const days = (await db('GET', `class_days?select=batch_id,held_on,held,absent&owner_id=eq.${chat.owner_id}&batch_id=eq.${st.batch_id}&held_on=gte.${addMonths(t.month, -1)}-01`)) || [];
+  for (const month of [t.month, addMonths(t.month, -1)]) {
+    const stat = studentMonth(days, st, month);
+    if (stat.held) return attendanceMessage(langOf(chat), { name: st.name, month, stat });
+  }
+  return L.attNone(st.name);
 }
 
 // "/marks": the last few test results for this child.
