@@ -3,12 +3,12 @@
 import { addDays } from '../collections';
 import { addMonths, dateLabel, monthLabel } from '../dates';
 import { weakAlerts } from '../insights';
-import { batchMonth, shortDay, studentMonth } from '../attendance';
+import { absenceStreaks, batchMonth, shortDay, studentMonth } from '../attendance';
 
 const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s+]/g, ' ').replace(/\s+/g, ' ').trim();
 const has = (q, re) => re.test(q);
 
-export const RECORD_INTENTS = ['apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts', 'att_absent', 'att_student', 'att_low', 'students_left'];
+export const RECORD_INTENTS = ['apps_count', 'apps_list', 'applicant', 'exam_last', 'student_marks', 'exam_top', 'exam_low', 'exam_absent', 'exam_alerts', 'att_absent', 'att_student', 'att_low', 'att_streak', 'students_left'];
 export const APP_STATUSES = ['new', 'counselled', 'enrolled', 'dropped'];
 export const APP_CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12', 'Dropper', '11+NEET', '12+NEET'];
 const STATUS_WORD = { new: 'new', counselled: 'counselled', enrolled: 'enrolled', dropped: 'dropped' };
@@ -22,7 +22,7 @@ const ADM = /\b(admission|admissions|application|applications|applied|apply|appl
 const EXAM = /\b(test|tests|exam|exams|marks|mark|score|scored|scores|topper|toppers|rank|result|results|absent|average|avg|attention|declining|dropping|behind|failed|fail|passed|topped|weak|weakest|worst|poorest|lowest|highest)\b/;
 
 // attendance (class days) and students who left; a question that mentions tests or marks stays a test question
-const ATT = /\b(attendance|attend|attended|attending|absent|absentees?|present|bunked?|missed (the )?class|came to class|no show|irregular|truant)\b/;
+const ATT = /\b(attendance|attend|attended|attending|absent|absentees?|present|bunked?|missed (the )?class|came to class|no show|irregular|truant|in a row|consecutive|continuously|not coming|not attending|not come|not came)\b/;
 const TESTW = /\b(test|tests|exam|exams|marks|mark|score|scores|scored|topper|toppers|result|results)\b/;
 const LEFT = /\b(left|leave|leaving|quit|quitting|stopped coming|dropped out|discontinued|leavers?)\b/;
 
@@ -91,6 +91,7 @@ export function recordsIntent(question, { today }) {
   }
 
   if (att) {
+    if (has(q, /\b(in a row|consecutive|continuously|back to back|not coming|not attending|not come|not came|streak)\b/)) return { intent: 'att_streak' };
     if (has(q, /\b(irregular|lowest|least|worst|poor|poorest|low|truant|bunk|bunked|bunks|most absent|often absent|frequently)\b/)) return { intent: 'att_low', period: periodIn(q, today) };
     if (listy || counting) return { intent: 'att_absent', period: periodIn(q, today) };
     return { intent: 'att_student', student: q, period: periodIn(q, today) };
@@ -323,6 +324,13 @@ function attLow(p, ctx, q) {
   return { text: `Lowest attendance in ${monthLabel(month)}:`, items: rows.slice(0, 8).map((r) => ({ studentId: r.student.id, name: r.student.name, sub: `${fmt(r.stat.pct)}% · absent ${r.stat.absent} of ${r.stat.held} days`, amount: null, noOpen: true })), hint: rows.length > 8 ? `…and ${rows.length - 8} more.` : '' };
 }
 
+function attStreak(p, ctx) {
+  const rows = absenceStreaks(ctx.days || [], ctx.data.students, ctx.today);
+  if (!(ctx.days || []).length) return { text: 'No attendance has been marked yet. Open a batch and tap Attendance to start.' };
+  if (!rows.length) return { text: 'Nobody has missed 3 or more classes in a row right now. 🎉' };
+  return { text: `${rows.length} student${rows.length === 1 ? ' has' : 's have'} missed 3 or more classes in a row:`, items: rows.slice(0, 12).map((k) => ({ studentId: k.student.id, name: k.student.name, sub: `${k.streak} classes in a row · since ${shortDay(k.since)} · ${batchNameOf(ctx, k.student.batch_id)}`, amount: null, noOpen: true })) };
+}
+
 // ----- students who left -----
 
 function leftAnswer(p, ctx) {
@@ -364,6 +372,8 @@ export function runRecords(p, ctx, question = '') {
       return attStudent({ ...p, student: question, soft: true }, ctx) || absentAnswer(p, ctx, question);
     case 'att_student':
       return attStudent({ ...p, student: p.student || question }, ctx);
+    case 'att_streak':
+      return attStreak(p, ctx);
     case 'att_low':
       return attLow(p, ctx, question);
     case 'students_left':

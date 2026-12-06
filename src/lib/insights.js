@@ -3,6 +3,7 @@
 import { dueList, monthView } from './calc.js';
 import { addMonths, monthLabel } from './dates.js';
 import { examStats, num, pct } from './marks.js';
+import { absenceStreaks, attendanceSummary } from './attendance.js';
 
 export const PASS_PCT = 40;
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -85,7 +86,7 @@ export function rankingText(exam, batchName, students, marks, limit = 15) {
 
 // ---------- the monthly report ----------
 
-export function monthReport({ data, apps = [], exams = [], marks = [], month, today }) {
+export function monthReport({ data, apps = [], exams = [], marks = [], days = [], month, today }) {
   const v = monthView(data, month);
   const prev = monthView(data, addMonths(month, -1));
   const rate = (c, e) => (e > 0 ? round1((c / e) * 100) : null);
@@ -142,6 +143,16 @@ export function monthReport({ data, apps = [], exams = [], marks = [], month, to
   };
 
   const alerts = exams.length ? weakAlerts({ data, exams, marks }) : [];
+  // attendance: batch rates, who missed most, and anyone who has missed their latest classes in a row
+  const att = days.length ? attendanceSummary(days, data.students, data.allBatches || data.batches, month) : { byBatch: [], mostAbsent: [] };
+  const streaks = days.length ? absenceStreaks(days, data.students, today) : [];
+  const batchOfId = new Map((data.allBatches || data.batches).map((b) => [b.id, b.name]));
+  for (const k of streaks) {
+    const why = `absent from the last ${k.streak} classes in a row`;
+    const hit = alerts.find((a) => a.student.id === k.student.id);
+    if (hit) { hit.reasons.push(why); hit.level = 2; } else alerts.push({ student: k.student, batchName: batchOfId.get(k.student.batch_id) || '', reasons: [why], level: 2, recent: [] });
+  }
+  alerts.sort((a, b) => b.level - a.level || a.student.name.localeCompare(b.student.name));
 
   const notes = [];
   if (fees.rate !== null && fees.prevRate !== null && Math.abs(fees.rate - fees.prevRate) >= 5) notes.push(`Collection rate is ${fees.rate}%, ${fees.rate > fees.prevRate ? 'up' : 'down'} ${round1(Math.abs(fees.rate - fees.prevRate))} points from ${monthLabel(addMonths(month, -1))}.`);
@@ -157,9 +168,10 @@ export function monthReport({ data, apps = [], exams = [], marks = [], month, to
     const quiet = v.batches.filter((b) => b.total && exams.some((e) => e.batch_id === b.batch.id) && !had.has(b.batch.name)).map((b) => b.batch.name);
     if (quiet.length) notes.push(`No test was held this month for ${quiet.join(', ')}.`);
   }
-  if (alerts.length) notes.push(`${alerts.length} student${alerts.length === 1 ? ' needs' : 's need'} attention in tests (low or falling marks, or often absent).`);
+  if (alerts.length) notes.push(`${alerts.length} student${alerts.length === 1 ? ' needs' : 's need'} attention (low or falling marks, or often absent).`);
+  if (att.byBatch.length) { const lowest = [...att.byBatch].filter((b) => b.pct !== null).sort((a, b) => a.pct - b.pct)[0]; if (lowest && lowest.pct < 75) notes.push(`Attendance is low in ${lowest.name}: ${lowest.pct}%.`); }
 
-  return { month, fees, longOverdue: long.map((d) => ({ name: d.student.name, months: d.months.length, amount: d.amount })), admissions, tests, students, alerts: alerts.map((a) => ({ name: a.student.name, batch: a.batchName, reasons: a.reasons })), notes };
+  return { month, fees, longOverdue: long.map((d) => ({ name: d.student.name, months: d.months.length, amount: d.amount })), admissions, tests, students, attendance: { ...att, streaks: streaks.map((k) => ({ name: k.student.name, batch: batchOfId.get(k.student.batch_id) || '', streak: k.streak })) }, alerts: alerts.map((a) => ({ name: a.student.name, batch: a.batchName, reasons: a.reasons })), notes };
 }
 
 function dayOfAgo(today, n) {
@@ -180,6 +192,12 @@ export function reportText(r) {
   if (r.tests.length) {
     L.push('', 'TESTS');
     for (const t of r.tests) L.push(`• ${t.name} (${t.batch}): ${t.average === null ? 'no marks yet' : `average ${num(t.average)}/${num(t.total)} (${num(t.averagePct)}%), ${t.taken} took it${t.absent ? `, ${t.absent} absent` : ''}${t.below ? `, ${t.below} below ${PASS_PCT}%` : ''}`}`);
+  }
+  if (r.attendance.byBatch.length) {
+    L.push('', 'ATTENDANCE');
+    for (const b of r.attendance.byBatch) L.push(`• ${b.name}: ${num(b.pct)}% (${b.held} class${b.held === 1 ? '' : 'es'})`);
+    if (r.attendance.mostAbsent.length) L.push(`Most absences: ${r.attendance.mostAbsent.map((a) => `${a.name} (${a.absent} of ${a.held})`).join(', ')}`);
+    if (r.attendance.streaks.length) L.push(`Missing classes in a row: ${r.attendance.streaks.map((k) => `${k.name} (${k.streak})`).join(', ')}`);
   }
   L.push('', 'STUDENTS', `${r.students.active} active${r.students.joined.length ? ` · ${r.students.joined.length} joined this month` : ''}${r.students.left.length ? ` · ${r.students.left.length} left this month (${r.students.left.slice(0, 6).map((x) => x.name).join(', ')}${r.students.left.length > 6 ? '…' : ''})` : ''}${r.students.inactive ? ` · ${r.students.inactive} inactive in all` : ''}`);
   if (r.alerts.length) L.push('', 'NEEDS ATTENTION', ...r.alerts.slice(0, 6).map((a) => `• ${a.name} (${a.batch}): ${a.reasons.join('; ')}`));
