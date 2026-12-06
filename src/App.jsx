@@ -25,6 +25,7 @@ import { dueList, feeOn, monthView, staleSettled, withBatchMove, withFeeChange }
 import { download, receiptContact, receiptText, toCsv, waLink } from './lib/format';
 import Login from './components/Login';
 import Overview from './components/Overview';
+import AttendancePick from './components/AttendancePick';
 import Batches from './components/Batches';
 import BatchDetail from './components/BatchDetail';
 import Due from './components/Due';
@@ -577,6 +578,7 @@ function Register() {
           onBackup={backup}
           onRestoreFile={() => setSheet({ type: 'restore' })}
           onAdmissions={() => setAdm(true)}
+          onAttendance={() => (data.batches.length === 1 ? setSheet({ type: 'attendance', batchId: data.batches[0].id }) : setSheet({ type: 'attendance-pick' }))}
           onAdmissionStats={() => setAdm('stats')}
           onPaid={() => setSheet({ type: 'paidlist' })}
           onBatchMenu={(batch) => setSheet({ type: 'bmenu', batch })}
@@ -1073,6 +1075,8 @@ function Register() {
   } else if (sheet?.type === 'exams') {
     const batch = data.batches.find((b) => b.id === sheet.batchId);
     sheetEl = batch ? <ExamsSheet onClose={close} batch={batch} students={data.students} flash={flash} /> : null;
+  } else if (sheet?.type === 'attendance-pick') {
+    sheetEl = <AttendancePick onClose={close} batches={data.batches} students={data.students} onPick={(batchId) => setSheet({ type: 'attendance', batchId })} />;
   } else if (sheet?.type === 'attendance') {
     const batch = data.batches.find((b) => b.id === sheet.batchId);
     sheetEl = batch ? <AttendanceSheet onClose={close} batch={batch} students={data.students} today={todayISO()} flash={flash} /> : null;

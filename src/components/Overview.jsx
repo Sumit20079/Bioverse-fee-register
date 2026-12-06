@@ -8,7 +8,7 @@ import { rupees } from '../lib/format';
 import { useCountUp } from '../lib/useCountUp';
 import { useHoldMenu } from '../lib/useHoldMenu';
 
-export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, onNewBatch, onImport, onReport, onBackup, onRestoreFile, onTrash, onAppearance, trashCount, onSignOut, onAdmissions, onAdmissionStats, onPaid, onDue, newApps, onBatchMenu }) {
+export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, onNewBatch, onImport, onReport, onBackup, onRestoreFile, onTrash, onAppearance, trashCount, onSignOut, onAdmissions, onAttendance, onAdmissionStats, onPaid, onDue, newApps, onBatchMenu }) {
   const hold = useHoldMenu((batch) => onBatchMenu?.(batch));
   const shownCollected = useCountUp(view.collected);
   const pct = view.expected > 0 ? Math.min(100, Math.round((view.collected / view.expected) * 100)) : 0;
@@ -138,6 +138,11 @@ export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, o
         <button className="tool" onClick={onImport} disabled={!view.batches.length}>
           <Icon.Upload /> Import students
         </button>
+        {!isDemo && (
+          <button className="tool" onClick={onAttendance} disabled={!view.batches.length}>
+            <Icon.Attendance /> Attendance
+          </button>
+        )}
         {!isDemo && (
           <button className="tool" onClick={onAdmissions}>
             <Icon.Form /> Admissions
