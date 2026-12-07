@@ -1,6 +1,6 @@
 import Avatar from './Avatar';
 import SettingsBtn from './SettingsBtn';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { forgetRecents, matchesAll, recentQueries, recentStudents, rememberQuery, rememberStudent } from '../lib/search';
 import { Icon } from './Icons';
 import { rupees } from '../lib/format';
@@ -12,6 +12,9 @@ const digitsOf = (v) => String(v || '').replace(/\D/g, '');
 export default function Search({ students, batches, dues, onOpen, onOpenBatch }) {
   const [q, setQ] = useState('');
   const [recent, setRecent] = useState(() => ({ ids: recentStudents(), qs: recentQueries() }));
+  useEffect(() => {
+    if (!q) setRecent({ ids: recentStudents(), qs: recentQueries() }); // pick up what was opened since
+  }, [q]);
   const open = (s) => {
     rememberStudent(s.id);
     rememberQuery(q);
