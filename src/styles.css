@@ -1137,3 +1137,15 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .recents { padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
 .recents .row { padding-inline: 0; }
 .linkbtn { align-self: flex-start; border: 0; background: none; color: var(--primary); font-weight: 600; font-size: 14px; min-height: 44px; padding: 0; }
+
+/* yearly summary */
+.yr-pick { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.yr-bars { width: 100%; height: auto; display: block; margin-top: 6px; color: #14181f; }
+.yr-bars text { fill: currentColor; opacity: 0.7; }
+.yr-exp { fill: #dfe7e1; }
+.yr-got { fill: #2e7d4f; }
+.yr-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.yr-key.got { background: #2e7d4f; }
+.yr-key.exp { background: #dfe7e1; border: 1px solid #b7c4bb; }
+.yr-legend { margin: 4px 0 0; }
+@media print { .yr-bars { break-inside: avoid; } }

@@ -1,4 +1,5 @@
 import { SkelScreen } from './components/Skeleton';
+import YearlyReport from './components/YearlyReport';
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backend, exitGuest, isDemo, isGuest, rememberSignedIn, signOutSafe, supabase, sync, wasSignedIn } from './lib/db';
 import SyncPill from './components/SyncPill';
@@ -577,6 +578,7 @@ function Register() {
           onNewBatch={newBatch}
           onImport={() => setSheet({ type: 'import' })}
           onReport={() => setSheet({ type: 'report' })}
+          onYearly={() => setSheet({ type: 'yearly' })}
           onBackup={backup}
           onRestoreFile={() => setSheet({ type: 'restore' })}
           onAdmissions={() => setAdm(true)}
@@ -1236,6 +1238,7 @@ function Register() {
 
       <Leaving>{inlineApp ? null : sheetEl}</Leaving>
       <ConfirmHost />
+      {sheet?.type === 'yearly' && <YearlyReport data={data} today={todayISO()} onClose={close} />}
       {sheet?.type === 'report' && (
         <Report
           view={view}
