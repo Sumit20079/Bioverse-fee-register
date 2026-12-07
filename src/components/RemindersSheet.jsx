@@ -48,6 +48,7 @@ export default function RemindersSheet({ onClose, onChanged, flash }) {
     setBusy(false);
   };
   const send = async () => {
+    if (!(await askConfirm({ title: 'Send fee reminders now?', body: 'Every connected parent whose child has fees pending gets a reminder on Telegram (anyone already reminded today is skipped). It can’t be taken back.', yes: 'Send reminders' }))) return;
     setBusy(true);
     setResult('');
     try {

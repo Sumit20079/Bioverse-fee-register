@@ -7,8 +7,9 @@ import { feeFor } from '../lib/calc';
 import { rupees } from '../lib/format';
 import { useCountUp } from '../lib/useCountUp';
 import { useHoldMenu } from '../lib/useHoldMenu';
+import TodayClasses from './TodayClasses';
 
-export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, onNewBatch, onImport, onReport, onBackup, onRestoreFile, onTrash, onAppearance, trashCount, onSignOut, onAdmissions, onAttendance, onAdmissionStats, onPaid, onDue, newApps, onBatchMenu }) {
+export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, onNewBatch, onImport, onReport, onBackup, onRestoreFile, onTrash, onAppearance, trashCount, onSignOut, onAdmissions, onAttendance, onAdmissionStats, onPaid, onDue, newApps, onBatchMenu, today, idle, onMarkToday }) {
   const hold = useHoldMenu((batch) => onBatchMenu?.(batch));
   const shownCollected = useCountUp(view.collected);
   const pct = view.expected > 0 ? Math.min(100, Math.round((view.collected / view.expected) * 100)) : 0;
@@ -25,6 +26,8 @@ export default function Overview({ view, month, setMonth, isDemo, onOpenBatch, o
           <SettingsBtn />
         </div>
       </header>
+
+      {!isDemo && today && <TodayClasses batches={view.batches.map((v) => v.batch)} today={today} idle={idle} onOpen={onMarkToday} />}
 
       {isDemo && (
         <p className="banner" role="note" style={{ marginTop: 8 }}>

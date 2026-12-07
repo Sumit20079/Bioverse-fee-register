@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import Sheet from './Sheet';
 import { addMonths, currentMonth, monthLabel } from '../lib/dates';
+import { WEEKDAYS, cleanSchedule } from '../lib/attendance';
 
 export default function BatchSheet({ batch, studentCount = 0, paymentCount = 0, onSave, onDelete, onClose, startConfirm }) {
   const editing = Boolean(batch);
   const [name, setName] = useState(batch?.name || '');
   const [fee, setFee] = useState(batch ? String(batch.fee) : '');
   const [from, setFrom] = useState(currentMonth());
+  const [sched, setSched] = useState(cleanSchedule(batch?.schedule) || { days: [], time: '' });
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(Boolean(startConfirm && batch));
 
@@ -17,7 +19,7 @@ export default function BatchSheet({ batch, studentCount = 0, paymentCount = 0, 
   async function save(e) {
     e.preventDefault();
     setBusy(true);
-    const ok = await onSave({ id: batch?.id, name: name.trim(), fee: Math.round(Number(fee)), from });
+    const ok = await onSave({ id: batch?.id, name: name.trim(), fee: Math.round(Number(fee)), from, schedule: cleanSchedule(sched) || (editing && batch.schedule ? null : undefined) });
     if (!ok) setBusy(false);
   }
 
@@ -75,6 +77,21 @@ export default function BatchSheet({ batch, studentCount = 0, paymentCount = 0, 
             <p className="hint">Months before {monthLabel(from)} stay at {batch.fee_history?.length ? 'their old fees' : `₹${batch.fee}`}. Payments already recorded never change.</p>
           </div>
         )}
+        <div className="field">
+          <label>Class days <span className="muted small">(optional)</span></label>
+          <div className="chips" style={{ padding: 0 }} role="group" aria-label="Class days">
+            {WEEKDAYS.map((d, i) => {
+              const on = sched.days.includes(i);
+              return (
+                <button key={d} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on} style={{ padding: '0 12px' }} onClick={() => setSched((s) => ({ ...s, days: on ? s.days.filter((x) => x !== i) : [...s.days, i].sort() }))}>
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+          <input id="b-time" type="time" aria-label="Class time" value={sched.time} onChange={(e) => setSched((s) => ({ ...s, time: e.target.value }))} style={{ marginTop: 8 }} />
+          <p className="hint">Used to remind you when attendance is not marked, and to show today's classes on the Overview.</p>
+        </div>
         <button className="btn" disabled={!valid || busy}>{editing ? 'Save changes' : 'Create batch'}</button>
       </form>
 

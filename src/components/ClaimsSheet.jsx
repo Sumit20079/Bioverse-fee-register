@@ -1,3 +1,4 @@
+import { SkelRows } from './Skeleton';
 import { useEffect, useState } from 'react';
 import Sheet from './Sheet';
 import { monthsText } from '../lib/dates';
@@ -38,7 +39,7 @@ export default function ClaimsSheet({ onClose, students, onRecord, flash }) {
 
   return (
     <Sheet title="Payment claims" subtitle="Parents who say they have paid" onClose={onClose}>
-      {!rows && !err && <p className="muted">Loading…</p>}
+      {!rows && !err && <SkelRows n={3} />}
       {err && <p className="notice">{err}</p>}
       {rows && !rows.length && <p className="muted">Nothing to check. When a parent taps “I’ve paid” in Telegram, it shows up here.</p>}
       <p className="muted small" style={{ margin: '0 0 10px' }}>

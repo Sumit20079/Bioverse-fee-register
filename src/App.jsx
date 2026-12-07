@@ -1,3 +1,4 @@
+import { SkelScreen } from './components/Skeleton';
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backend, exitGuest, isDemo, isGuest, rememberSignedIn, signOutSafe, supabase, sync, wasSignedIn } from './lib/db';
 import SyncPill from './components/SyncPill';
@@ -91,7 +92,7 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <div className="center muted">Loading…</div>;
+  if (session === undefined) return <SkelScreen />;
   if (!session) return <Login />;
   return <Register />;
 }
@@ -437,7 +438,7 @@ function Register() {
       </div>
     );
   }
-  if (!data) return <div className="center muted">Loading…</div>;
+  if (!data) return <SkelScreen />;
 
   const close = () => setSheet(null);
   // sheets opened from Settings go back to Settings when closed
@@ -584,6 +585,9 @@ function Register() {
           onPaid={() => setSheet({ type: 'paidlist' })}
           onBatchMenu={(batch) => setSheet({ type: 'bmenu', batch })}
           onDue={() => goTab('due')}
+          today={todayISO()}
+          idle={!sheet}
+          onMarkToday={(batchId) => setSheet({ type: 'attendance', batchId })}
           newApps={newApps}
           onTrash={() => setSheet({ type: 'trash' })}
           onAppearance={() => setSheet({ type: 'appearance' })}

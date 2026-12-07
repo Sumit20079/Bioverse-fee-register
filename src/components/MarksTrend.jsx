@@ -1,3 +1,4 @@
+import { SkelRows } from './Skeleton';
 import { useEffect, useState } from 'react';
 import { loadServerData } from '../lib/serverData';
 import { studentTrend } from '../lib/insights';
@@ -16,7 +17,7 @@ export default function MarksTrend({ student }) {
     };
   }, []);
   if (off) return <p className="muted small">Test marks need internet.</p>;
-  if (!srv) return <p className="muted small">Loading test marks…</p>;
+  if (!srv) return <SkelRows n={2} label="Loading test marks" />;
   const t = studentTrend(student.id, student, srv.exams, srv.marks);
   if (!t.length) return <p className="muted small">No test marks yet.</p>;
 

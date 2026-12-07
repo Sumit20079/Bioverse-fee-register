@@ -84,6 +84,7 @@ export function applyLook(look) {
     '--bg': t.bg, '--card': t.card, '--ink': t.text, '--muted': t.muted, '--line': t.line, '--field': t.field,
     '--primary': t.primary, '--on-primary': t.onPrimary, '--primary-tint': t.tint, '--primary-ink': t.ink, '--neutral-fill': t.fill,
     '--inv': t.inv, '--on-inv': t.onInv, '--danger': t.danger,
+    '--surface': dark ? t.card : '#ffffff',
     '--amber-tint': t.due[0], '--amber-ink': t.due[1], '--amber-dark': t.due[2], '--on-due': t.onDue,
   };
   for (const [k, v] of Object.entries(set)) r.style.setProperty(k, v);

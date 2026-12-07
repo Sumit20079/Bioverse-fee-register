@@ -1,6 +1,7 @@
 import SettingsBtn from './SettingsBtn';
 import { Icon } from './Icons';
 import { rupees } from '../lib/format';
+import { scheduleLabel } from '../lib/attendance';
 import { useHoldMenu } from '../lib/useHoldMenu';
 
 // Manage list: open a batch, edit its fee, create a new one.
@@ -35,6 +36,7 @@ export default function Batches({ view, onOpenBatch, onEditBatch, onNewBatch, on
                 <div className="d">
                   {rupees(v.batch.fee)} / month · {v.total} student{v.total === 1 ? '' : 's'}
                 </div>
+                {v.batch.schedule && <div className="d">{scheduleLabel(v.batch.schedule)}</div>}
               </button>
               <button className="iconbtn plain" aria-label={`More actions for ${v.batch.name}`} onClick={() => onBatchMenu?.(v.batch)}>
                 <Icon.Dots />

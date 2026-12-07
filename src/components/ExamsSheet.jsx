@@ -1,3 +1,4 @@
+import { SkelRows } from './Skeleton';
 import { Icon } from './Icons';
 import { askConfirm } from '../lib/confirm';
 import { useEffect, useMemo, useState } from 'react';
@@ -81,7 +82,7 @@ export default function ExamsSheet({ onClose, batch, students, flash }) {
   return (
     <Sheet title="Tests" subtitle={`${batch.name} · marks and results`} onClose={onClose}>
       {err && <p className="notice">{err}</p>}
-      {!exams && !err && <p className="muted">Loading…</p>}
+      {!exams && !err && <SkelRows n={3} label="Loading tests" />}
 
       <div className="field">
         <span className="lbl">Send results to parents</span>
@@ -159,7 +160,6 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
   const [draft, setDraft] = useState(null); // student id -> { score: '', absent: false }
   const [saved, setSaved] = useState({}); // what is in the database (to know what changed / was sent)
   const [busy, setBusy] = useState(false);
-  const [armed, setArmed] = useState(false);
   const [result, setResult] = useState('');
 
   useEffect(() => {
@@ -237,11 +237,7 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
   };
 
   const send = async () => {
-    if (!armed) {
-      setArmed(true);
-      setTimeout(() => setArmed(false), 4000);
-      return;
-    }
+    if (!(await askConfirm({ title: `Send ${exam.name} results?`, body: `${pending} student${pending === 1 ? '' : 's'} with a new result. Connected parents get it on Telegram, in their own language. It can’t be taken back.`, yes: 'Send results' }))) return;
     setBusy(true);
     try {
       const r = await sendResults(exam.id);
@@ -253,7 +249,6 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
     } catch (e) {
       setResult(`Couldn’t send: ${e.message}`);
     }
-    setArmed(false);
     setBusy(false);
   };
 
@@ -313,7 +308,7 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
           </button>
           {!auto && (
             <button className="btn secondary" disabled={busy || !pending} onClick={send} style={{ marginTop: 8 }}>
-              {armed ? 'Tap again to send' : pending ? `Send results (${pending} new)` : 'Send results (nothing new)'}
+              {pending ? `Send results (${pending} new)` : 'Send results (nothing new)'}
             </button>
           )}
           <button className="btn secondary" disabled={!live.count} onClick={shareRanking} style={{ marginTop: 8 }}>

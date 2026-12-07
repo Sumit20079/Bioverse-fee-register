@@ -7,7 +7,7 @@ import { keyboardFor, langOf, paidButton, T } from './_i18n.js';
 import { shape } from '../src/lib/shape.js';
 import { monthReport, reportText } from '../src/lib/insights.js';
 import { reportCard, reportCardText } from '../src/lib/reportcard.js';
-import { absenceStreaks, attendanceMessage, shortDay, studentMonth } from '../src/lib/attendance.js';
+import { absenceStreaks, attendanceMessage, classExpected, shortDay, studentMonth } from '../src/lib/attendance.js';
 
 const env = (k) => process.env[k] || '';
 export const config = () => ({
@@ -341,14 +341,10 @@ export async function attendanceNudgeOwner(owner, settings) {
   };
   const yesterday = dayAgo(1);
   if (settings.att_nudge_sent === yesterday) return { sent: 0 };
-  const batches = (await db('GET', `batches?select=id,name&owner_id=eq.${owner}&deleted_at=is.null`)) || [];
+  const batches = (await db('GET', `batches?select=*&owner_id=eq.${owner}&deleted_at=is.null`)) || [];
   const days = (await db('GET', `class_days?select=batch_id,held_on,held&owner_id=eq.${owner}&held_on=gte.${dayAgo(22)}`)) || [];
-  const regular = [dayAgo(8), dayAgo(15)]; // yesterday's weekday, one and two weeks back
-  const missing = batches.filter((b) => {
-    const mine = days.filter((d) => d.batch_id === b.id);
-    if (mine.some((d) => d.held_on === yesterday)) return false;
-    return regular.some((r) => mine.some((d) => d.held_on === r && d.held !== false));
-  });
+  // a class was expected yesterday (timetable, or the same weekday in the last two weeks) but nothing was recorded
+  const missing = batches.filter((b) => !days.some((d) => d.batch_id === b.id && d.held_on === yesterday) && classExpected(b, yesterday, days));
   if (!missing.length) return { sent: 0 };
   await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { att_nudge_sent: yesterday });
   const when = new Date(yesterday + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });

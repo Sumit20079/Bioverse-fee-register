@@ -1,3 +1,4 @@
+import { SkelRows } from './Skeleton';
 import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
 import { Icon } from './Icons';
@@ -87,7 +88,7 @@ export default function MessagesSheet({ onClose, students, flash }) {
 
   return (
     <Sheet title="Parent messages" subtitle="What parents type to the bot" onClose={onClose}>
-      {!rows && !err && <p className="muted">Loading…</p>}
+      {!rows && !err && <SkelRows n={3} />}
       {err && <p className="notice">{err}</p>}
       {rows && !threads.length && <p className="muted">No messages yet. When a parent types to the bot, it shows up here.</p>}
       {threads.map((t) => (
