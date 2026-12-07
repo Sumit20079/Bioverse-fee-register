@@ -19,14 +19,23 @@ export function SkelRows({ n = 4, label = 'Loading' }) {
   );
 }
 
-// Whole-app placeholder: header, big card and a few rows, shaped like the Overview screen.
+// Whole-app placeholder shaped like the Overview: heading, big summary card, then batch cards.
 export function SkelScreen() {
   return (
     <div className="skel-screen" role="status" aria-busy="true" aria-label="Loading">
-      <Skel w="40%" h={22} />
-      <Skel h={150} r={20} />
-      <div className="skel-row"><Skel h={44} r={22} /><Skel h={44} r={22} /><Skel h={44} r={22} /></div>
-      <SkelRows n={5} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+        <Skel w="28%" h={10} />
+        <Skel w="55%" h={26} />
+      </div>
+      <Skel h={170} r={24} style={{ marginTop: 6 }} />
+      <Skel w="30%" h={16} style={{ marginTop: 10 }} />
+      {[0, 1, 2].map((i) => (
+        <div className="skel-card" key={i}>
+          <Skel w="50%" h={16} />
+          <Skel w="35%" h={11} />
+          <Skel h={8} r={4} />
+        </div>
+      ))}
     </div>
   );
 }
