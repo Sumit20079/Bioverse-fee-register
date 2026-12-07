@@ -1118,12 +1118,14 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .dark .adm-tag.done { background: #1d3324; color: #9fd7ad; }
 .dark .adm-tag.dup { background: #3b1f1d; color: #ffb4ab; }
 
-/* skeleton loading */
-.skel { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--track) 25%, var(--card) 50%, var(--track) 75%); background-size: 200% 100%; animation: skel 1.3s ease-in-out infinite; }
+/* skeleton loading: soft tints of the text colour so it suits every theme */
+.skel { display: block; border-radius: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 7%, transparent) 25%, color-mix(in srgb, var(--ink) 13%, transparent) 50%, color-mix(in srgb, var(--ink) 7%, transparent) 75%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
 @keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .skel-screen { padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 0 auto; }
+.skel-list { display: flex; flex-direction: column; gap: 18px; }
 .skel-row { display: flex; align-items: center; gap: 12px; }
+.skel-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 
 /* today's classes card */
 .today-card { margin: 14px 20px 0; padding: 14px 14px 8px; border-radius: 16px; background: var(--primary-tint); color: var(--primary-ink); }
