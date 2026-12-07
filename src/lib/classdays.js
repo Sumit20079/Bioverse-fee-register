@@ -75,3 +75,11 @@ export async function sendReportCardTelegram(studentId, month) {
   if (!r.ok) throw new Error(j.error || 'Could not send. Try again.');
   return j;
 }
+
+// Class days since `since` (YYYY-MM-DD) for every batch: enough to see what is marked today.
+export async function loadRecentDays(since) {
+  need();
+  const { data, error } = await supabase.from('class_days').select('batch_id,held_on,held').gte('held_on', since).limit(500);
+  if (error) throw error;
+  return data;
+}

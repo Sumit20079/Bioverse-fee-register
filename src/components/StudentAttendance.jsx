@@ -1,3 +1,4 @@
+import { SkelRows } from './Skeleton';
 import { useEffect, useState } from 'react';
 import { loadClassDays } from '../lib/classdays';
 import { shortDay, studentMonths } from '../lib/attendance';
@@ -15,7 +16,7 @@ export default function StudentAttendance({ student }) {
     };
   }, [student.batch_id]);
   if (off) return <p className="muted small">Attendance needs internet.</p>;
-  if (!days) return <p className="muted small">Loading attendance…</p>;
+  if (!days) return <SkelRows n={1} label="Loading attendance" />;
   const months = studentMonths(days, student, 6);
   if (!months.length) return <p className="muted small">No attendance has been taken for this batch yet.</p>;
   return (

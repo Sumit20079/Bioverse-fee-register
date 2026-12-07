@@ -115,7 +115,7 @@ const remote = {
     return { batches, students, payments };
   },
   async saveBatch(b) {
-    const row = { name: b.name, fee: b.fee, ...(b.fee_history ? { fee_history: b.fee_history } : {}) };
+    const row = { name: b.name, fee: b.fee, ...(b.fee_history ? { fee_history: b.fee_history } : {}), ...(b.schedule !== undefined ? { schedule: b.schedule } : {}) };
     await put('batches', b.id, row);
   },
   async saveStudent(s) {
@@ -301,8 +301,8 @@ export function makeLocal({ read, write }) {
   },
   async saveBatch(b) {
     const d = read();
-    if (b.id && d.batches.some((x) => x.id === b.id)) d.batches = d.batches.map((x) => (x.id === b.id ? { ...x, name: b.name, fee: b.fee, ...(b.fee_history ? { fee_history: b.fee_history } : {}) } : x));
-    else d.batches.push({ id: b.id || uid(), name: b.name, fee: b.fee, ...(b.fee_history ? { fee_history: b.fee_history } : {}) });
+    if (b.id && d.batches.some((x) => x.id === b.id)) d.batches = d.batches.map((x) => (x.id === b.id ? { ...x, name: b.name, fee: b.fee, ...(b.fee_history ? { fee_history: b.fee_history } : {}), ...(b.schedule !== undefined ? { schedule: b.schedule } : {}) } : x));
+    else d.batches.push({ id: b.id || uid(), name: b.name, fee: b.fee, ...(b.fee_history ? { fee_history: b.fee_history } : {}), ...(b.schedule !== undefined ? { schedule: b.schedule } : {}) });
     write(d);
   },
   async saveStudent(s) {

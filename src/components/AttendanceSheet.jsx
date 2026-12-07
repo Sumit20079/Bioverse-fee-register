@@ -1,11 +1,13 @@
+import { SkelRows } from './Skeleton';
 import { useEffect, useMemo, useState } from 'react';
 import Sheet from './Sheet';
 import Avatar from './Avatar';
 import { Icon } from './Icons';
 import { clearClassDay, loadClassDays, saveClassDay, sendAttendanceTelegram } from '../lib/classdays';
-import { attendanceMessage, batchMonth, shortDay, studentMonth } from '../lib/attendance';
+import { attendanceMessage, batchMonth, lastAbsent, shortDay, studentMonth } from '../lib/attendance';
 import { addMonths, monthLabel } from '../lib/dates';
 import { waLink } from '../lib/format';
+import { askConfirm } from '../lib/confirm';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const shiftDay = (s, n) => {
@@ -55,6 +57,13 @@ export default function AttendanceSheet({ batch, students, today, flash, onClose
     return roster.filter((s) => (!onlyAbsent || absent.has(s.id)) && words.every((w) => s.name.toLowerCase().includes(w)));
   }, [roster, find, onlyAbsent, absent]);
   const saved = days?.find((x) => x.held_on === date);
+  const prev = useMemo(() => (days && !saved ? lastAbsent(days, date) : null), [days, saved, date]);
+  const copyPrev = () => {
+    const ids = prev.absent.filter((id) => roster.some((s) => s.id === id));
+    setAbsent(new Set(ids));
+    setDirty(true);
+    flash?.(ids.length ? `Copied ${ids.length} absent from ${shortDay(prev.date)}` : `Nobody was absent on ${shortDay(prev.date)}`);
+  };
   const toggle = (id) => {
     setAbsent((a) => {
       const n = new Set(a);
@@ -116,7 +125,13 @@ export default function AttendanceSheet({ batch, students, today, flash, onClose
           <div className="att-count" role="status">
             <b>{absent.size}</b> absent · <b>{Math.max(0, roster.length - absent.size)}</b> present of {roster.length}
           </div>
-          {!days && !err && <p className="muted">Loading…</p>}
+          {prev && !dirty && (
+            <div className="att-copy">
+              <span>Last class ({shortDay(prev.date)}): {prev.absent.filter((id) => roster.some((s) => s.id === id)).length} absent</span>
+              <button type="button" className="sbtn" onClick={copyPrev}>Same as last class</button>
+            </div>
+          )}
+          {!days && !err && <SkelRows n={4} label="Loading attendance" />}
           {roster.length > 8 && (
             <label className="att-search">
               <Icon.Search width={18} height={18} />
@@ -190,6 +205,7 @@ function SendView({ batch, roster, days, today, flash, onBack, onClose }) {
     }
   }
   async function telegram() {
+    if (!(await askConfirm({ title: `Send ${monthLabel(month)} attendance?`, body: `One message per student in ${batch.name} (${rows.length} student${rows.length === 1 ? '' : 's'}) goes to the parents connected on Telegram, in the language they chose. It can’t be taken back.`, yes: 'Send to parents' }))) return;
     setBusy(true);
     try {
       const r = await sendAttendanceTelegram(month, batch.id);

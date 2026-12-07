@@ -88,3 +88,41 @@ export function attendanceSummary(days, students, batches, month) {
     .map((r) => ({ name: r.student.name, absent: r.stat.absent, held: r.stat.held }));
   return { byBatch, mostAbsent };
 }
+
+// ── Class timetable ────────────────────────────────────────────────────────
+// A batch's schedule is { days: [1,3,5], time: '17:00' } with 0 = Sunday … 6 = Saturday.
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const weekdayOf = (date) => new Date(date + 'T00:00:00Z').getUTCDay();
+const shiftIso = (date, n) => {
+  const d = new Date(date + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+export function cleanSchedule(s) {
+  const days = [...new Set((s?.days || []).map(Number).filter((n) => n >= 0 && n <= 6))].sort();
+  if (!days.length) return null;
+  return { days, time: /^\d{2}:\d{2}$/.test(s.time || '') ? s.time : '' };
+}
+
+export function scheduleLabel(s) {
+  const c = cleanSchedule(s);
+  if (!c) return '';
+  const t = c.time ? ` · ${new Date(`1970-01-01T${c.time}:00`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}` : '';
+  return c.days.map((d) => WEEKDAYS[d]).join(' ') + t;
+}
+
+// Was a class expected for this batch on `date`? Uses the timetable when set; otherwise guesses from
+// the same weekday one or two weeks earlier (a held class then means one is expected now).
+export function classExpected(batch, date, days = []) {
+  const c = cleanSchedule(batch?.schedule);
+  if (c) return c.days.includes(weekdayOf(date));
+  const mine = days.filter((d) => d.batch_id === batch.id);
+  return [shiftIso(date, -7), shiftIso(date, -14)].some((r) => mine.some((d) => d.held_on === r && d.held !== false));
+}
+
+// Students absent in the most recent earlier class that was held (for "same as last class").
+export function lastAbsent(days, date) {
+  const prev = days.filter((d) => d.held_on < date && d.held !== false).sort((a, b) => b.held_on.localeCompare(a.held_on))[0];
+  return prev ? { date: prev.held_on, absent: prev.absent || [] } : null;
+}

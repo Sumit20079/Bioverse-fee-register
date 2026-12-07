@@ -1,3 +1,4 @@
+import { SkelRows } from './Skeleton';
 import SettingsBtn from './SettingsBtn';
 import { Icon } from './Icons';
 import { filterApplications, monthlyRows, STAT_FILTERS, totals } from '../lib/admissions';
@@ -31,7 +32,7 @@ export default function AdmissionStats({ apps, error, filters, onFilter, onClear
           </button>
         </div>
       )}
-      {!apps && !error && <p className="muted" style={{ padding: '16px 20px' }}>Loading…</p>}
+      {!apps && !error && <div style={{ padding: '16px 20px' }}><SkelRows n={3} /></div>}
 
       {apps && apps.length === 0 && (
         <div className="card empty" style={{ marginInline: 20, marginTop: 12 }}>
