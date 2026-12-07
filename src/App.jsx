@@ -685,6 +685,7 @@ function Register() {
           onEdit={(s) => setSheet({ type: 'student', student: s })}
           onClose={closeBack}
           flash={flash}
+          onRefresh={reload}
         />
       );
     }

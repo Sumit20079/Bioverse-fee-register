@@ -8,6 +8,40 @@ import { currentMonth, dateLabel, monthLabel, monthsBetween } from '../lib/dates
 import { feeOn, monthStatus } from '../lib/calc';
 import { contactsOf, receiptContact, rupees, telLink, waLink } from '../lib/format';
 import { tgLink } from '../lib/telegram';
+import { supabase } from '../lib/db';
+import { askConfirm } from '../lib/confirm';
+
+const portalLink = (s) => (s?.portal_token ? `${window.location.origin}/?p=${s.portal_token}` : null);
+
+// Parent portal: a private read-only page with fees, attendance and marks. Share it, or reset it if it leaked.
+function PortalRow({ student, flash, onRefresh }) {
+  const link = portalLink(student);
+  const to = receiptContact(student);
+  if (!link) return null;
+  const text = `Hello! You can see ${student.name}'s fees, attendance and test marks any time here: ${link}`;
+  const wa = to ? waLink(to.phone, text) : null;
+  const copy = () => navigator.clipboard?.writeText(link).then(() => flash?.('Link copied')).catch(() => flash?.('Could not copy'));
+  async function reset() {
+    if (!(await askConfirm({ title: 'Make a new link?', body: `The old link for ${student.name} stops working at once. Send the new one to the parents.`, yes: 'Make new link', danger: true }))) return;
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const { error } = await supabase.from('students').update({ portal_token: token }).eq('id', student.id);
+    if (error) return flash?.(error.message);
+    flash?.('New link ready');
+    onRefresh?.();
+  }
+  return (
+    <div className="tgrow">
+      <div className="t">
+        <b>Parent portal</b>
+        <small>Fees, attendance and marks, read-only</small>
+      </div>
+      {wa && <a className="sbtn" href={wa} target="_blank" rel="noreferrer"><Icon.Chat width={16} height={16} /> Send</a>}
+      <button className="sbtn" onClick={copy}>Copy link</button>
+      <button className="sbtn" onClick={reset}>Reset</button>
+    </div>
+  );
+}
 
 // Telegram: says whether a parent is connected, or sends them their personal link (on WhatsApp, or copied).
 function TelegramRow({ student, count }) {
@@ -33,7 +67,7 @@ function TelegramRow({ student, count }) {
 }
 
 // Every month for one student, newest first. Tap a month to record or edit its payment.
-export default function StudentHistory({ student, batch, batches, payments, tg, onPay, onEdit, onClose, flash }) {
+export default function StudentHistory({ student, batch, batches, payments, tg, onPay, onEdit, onClose, flash, onRefresh }) {
   const [cardOpen, setCardOpen] = useState(false);
   const [marksOpen, setMarksOpen] = useState(false);
   const [attOpen, setAttOpen] = useState(false);
@@ -72,6 +106,7 @@ export default function StudentHistory({ student, batch, batches, payments, tg, 
       )}
 
       {tg && tgLink(student) && <TelegramRow student={student} count={tg.count} />}
+      <PortalRow student={student} flash={flash} onRefresh={onRefresh} />
 
       <button type="button" className="sbtn primary" style={{ margin: '8px 8px 0 0' }} onClick={() => setCardOpen(true)}>
         Report card

@@ -1149,3 +1149,21 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .yr-key.exp { background: #dfe7e1; border: 1px solid #b7c4bb; }
 .yr-legend { margin: 4px 0 0; }
 @media print { .yr-bars { break-inside: avoid; } }
+
+/* parent portal */
+.pt { max-width: 520px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 12px; }
+.pt h1 { margin: 4px 0 0; font-size: 24px; }
+.pt-head { display: flex; align-items: center; gap: 12px; }
+.pt-head img { height: 41px; width: auto; }
+.pt-head small { display: block; color: var(--muted); }
+.pt-next { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--primary-tint); color: var(--primary-ink); }
+.pt-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: var(--surface); }
+.pt-card h2 { margin: 0 0 8px; font-size: 16px; }
+.pt-card p { margin: 6px 0; }
+.pt-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pt-card th, .pt-card td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.pt-card th { border-top: 0; color: var(--muted); font-weight: 600; font-size: 12px; }
+.pt-card .num { text-align: right; white-space: nowrap; }
+
+/* printable sheets are always "paper": keep their controls light even in dark mode */
+.dark .report-overlay { color-scheme: light; --surface: #fff; --card: #f1f4f2; --field: #fff; --neutral-fill: #eceff1; --inv: #14181f; --on-inv: #fff; --track: #e9ecf1; --hover: #f1f3f6; --primary: #2e7d4f; --on-primary: #fff; --primary-tint: #d4ead9; --primary-ink: #0b3b1c; --danger-line: #f0c5c0; --soft-red: #fdecea; }
