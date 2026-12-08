@@ -461,6 +461,11 @@ export const wasSignedIn = () => {
 
 // Sends anything still waiting, then signs out and clears this device's copy of the data.
 export async function signOutSafe() {
+  const { classwork, wipeClasswork } = await import('./classworkStore');
+  await classwork?.flush().catch(() => {});
+  const waiting = classwork ? classwork.snapshot().pending : 0;
+  if (waiting && !(await askConfirm({ title: 'Sign out anyway?', body: `${waiting} attendance or test change${waiting === 1 ? ' has' : 's have'} not reached the server yet and will be lost if you sign out.`, yes: 'Sign out', danger: true }))) return;
+  await wipeClasswork();
   if (synced) {
     await synced.flush().catch(() => {});
     const left = synced.sync.snapshot().pending;

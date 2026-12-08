@@ -222,8 +222,12 @@ function Entry({ exam, batch, students, auto, flash, onClose, onBack }) {
       await saveMarks(exam.id, keep, clear);
       let msg = 'Marks saved.';
       if (auto) {
-        const r = await sendResults(exam.id);
-        msg += r.sent ? ` Results sent to ${r.sent} parent${r.sent === 1 ? '' : 's'}.` : ' No connected parent to send to.';
+        try {
+          const r = await sendResults(exam.id);
+          msg += r.sent ? ` Results sent to ${r.sent} parent${r.sent === 1 ? '' : 's'}.` : ' No connected parent to send to.';
+        } catch {
+          msg = 'Marks saved on this device. Results will not go to parents until you are online: use Send results then.';
+        }
       }
       setResult(msg);
       const fresh = await loadMarks(exam.id);

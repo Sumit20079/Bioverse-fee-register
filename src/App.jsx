@@ -3,6 +3,7 @@ import YearlyReport from './components/YearlyReport';
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backend, exitGuest, isDemo, isGuest, rememberSignedIn, signOutSafe, supabase, sync, wasSignedIn } from './lib/db';
 import SyncPill from './components/SyncPill';
+import { classwork, warmClasswork } from './lib/classworkStore';
 import RemindersSheet from './components/RemindersSheet';
 import AnnounceSheet from './components/AnnounceSheet';
 import MessagesSheet from './components/MessagesSheet';
@@ -129,6 +130,10 @@ function Register() {
     claimedStudents().then(setClaimed);
   }, []);
   useEffect(() => (sync ? sync.subscribe(setNet) : undefined), []);
+  // attendance and tests have their own offline queue; show it in the same pill
+  const [cw, setCw] = useState(() => classwork?.snapshot() || { pending: 0, syncing: false, error: '' });
+  useEffect(() => (classwork ? classwork.subscribe(setCw) : undefined), []);
+
   const [tab, setTab] = useState('overview');
   const [batchId, setBatchId] = useState(null);
   const [batchFilter, setBatchFilter] = useState('all');
@@ -342,6 +347,17 @@ function Register() {
       sync.clearError();
     }
   }, [net?.error, flash]);
+
+  useEffect(() => {
+    if (cw.error) {
+      flash(cw.error);
+      classwork.clearError();
+    }
+  }, [cw.error, flash]);
+  // keep attendance and tests on the device so they open with no signal
+  useEffect(() => {
+    if (data && classwork && !isDemo) warmClasswork(data.batches.map((b) => b.id));
+  }, [data]);
 
   const syncNow = () => act(async () => {}).then(() => flash(sync.snapshot().pending ? 'Still offline: changes are saved on this device' : 'Up to date'));
 
@@ -1204,7 +1220,7 @@ function Register() {
           }}
         />
       )}
-      {!isDemo && <SyncPill net={net} />}
+      {!isDemo && <SyncPill net={net && { ...net, online: net.online && cw.online !== false, pending: net.pending + cw.pending, syncing: net.syncing || cw.syncing }} />}
       <div className={'screen' + (swipeDir ? ` from-${swipeDir}` : '')} key={`${tab}-${batchId || ''}-${adm ? 'adm' : ''}`} ref={pageRef}>
         <SettingsContext.Provider value={() => setSheet({ type: 'settings' })}>{body}</SettingsContext.Provider>
       </div>
