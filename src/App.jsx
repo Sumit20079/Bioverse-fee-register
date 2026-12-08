@@ -45,6 +45,7 @@ import Trash from './components/Trash';
 import StudentMenu from './components/StudentMenu';
 import BatchMenu from './components/BatchMenu';
 import PromoteSheet from './components/PromoteSheet';
+import FabMenu from './components/FabMenu';
 import ApplicationMenu from './components/ApplicationMenu';
 import AdmissionFilterSheet, { NO_ADM_FILTERS } from './components/AdmissionFilterSheet';
 import BulkDeleteApps from './components/BulkDeleteApps';
@@ -584,6 +585,7 @@ function Register() {
         onEditStudent={(student) => setSheet({ type: 'student', student })}
         onEditBatch={() => setSheet({ type: 'batch', batch: detail.batch })}
         onPromote={() => setSheet({ type: 'promote', batch: detail.batch })}
+        onAsk={() => setSheet({ type: 'assistant' })}
         onTests={isDemo ? undefined : () => setSheet({ type: 'exams', batchId: detail.batch.id })}
         onAttendance={isDemo ? undefined : () => setSheet({ type: 'attendance', batchId: detail.batch.id })}
         onAddStudent={() => addStudent(detail.batch.id)}
@@ -635,11 +637,7 @@ function Register() {
     );
     if (view.batches.length > 0)
       fabEl = (
-        <div className={'fabwrap' + (fabAway ? ' away' : '')}>
-          <button className="fab" aria-label="Add student" onClick={() => addStudent()}>
-            <Icon.Plus width={24} height={24} strokeWidth={2} />
-          </button>
-        </div>
+        <FabMenu away={fabAway} onAdd={() => addStudent()} onAsk={() => setSheet({ type: 'assistant' })} />
       );
   }
 
@@ -1233,8 +1231,8 @@ function Register() {
         <SettingsContext.Provider value={() => setSheet({ type: 'settings' })}>{body}</SettingsContext.Provider>
       </div>
       {fabEl}
-      {!sheet && (
-        <div className={'fabwrap chatwrap' + (fabEl ? ' up' : '') + (fabAway ? ' away' : '')}>
+      {!sheet && !fabEl && !detail && (
+        <div className={'fabwrap chatwrap' + (fabAway ? ' away' : '')}>
           <button className="fab chat" aria-label="Ask the assistant" onClick={() => setSheet({ type: 'assistant' })}>
             <Icon.Chat width={22} height={22} strokeWidth={2} />
           </button>
