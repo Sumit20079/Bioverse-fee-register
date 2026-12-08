@@ -1,3 +1,4 @@
+import ReportTabs from './ReportTabs';
 import { useState } from 'react';
 import { Icon } from './Icons';
 import { sendReportNow } from '../lib/serverData';
@@ -6,7 +7,7 @@ import { feeFor } from '../lib/calc';
 import { download, rupees, toCsv } from '../lib/format';
 import ReportInsights from './ReportInsights';
 
-export default function Report({ view, data, today, month, onClose, onOpenBatch }) {
+export default function Report({ view, data, today, month, onClose, onOpenBatch, onSwitch }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState('');
   async function sendToTelegram() {
@@ -59,6 +60,7 @@ export default function Report({ view, data, today, month, onClose, onOpenBatch 
             <Icon.Send width={18} height={18} /> {sending ? 'Sending…' : 'Telegram'}
           </button>
         </div>
+        <ReportTabs active="month" onPick={(k) => k === 'year' && onSwitch?.()} />
         {sent && <p className="no-print small" role="status" style={{ margin: 0 }}>{sent}</p>}
 
         <div className="print-area">

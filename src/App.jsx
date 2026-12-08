@@ -614,7 +614,6 @@ function Register() {
           onNewBatch={newBatch}
           onImport={() => setSheet({ type: 'import' })}
           onReport={() => setSheet({ type: 'report' })}
-          onYearly={() => setSheet({ type: 'yearly' })}
           onBackup={backup}
           onRestoreFile={() => setSheet({ type: 'restore' })}
           onAdmissions={() => setAdm(true)}
@@ -1264,9 +1263,10 @@ function Register() {
 
       <Leaving>{inlineApp ? null : sheetEl}</Leaving>
       <ConfirmHost />
-      {sheet?.type === 'yearly' && <YearlyReport data={data} today={todayISO()} onClose={close} />}
+      {sheet?.type === 'yearly' && <YearlyReport data={data} today={todayISO()} onClose={close} onSwitch={() => setSheet({ type: 'report' })} />}
       {sheet?.type === 'report' && (
         <Report
+          onSwitch={() => setSheet({ type: 'yearly' })}
           view={view}
           data={data}
           today={todayISO()}
