@@ -3,6 +3,7 @@ import YearlyReport from './components/YearlyReport';
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { backend, exitGuest, isDemo, isGuest, rememberSignedIn, signOutSafe, supabase, sync, wasSignedIn } from './lib/db';
 import SyncPill from './components/SyncPill';
+import { classwork, warmClasswork } from './lib/classworkStore';
 import RemindersSheet from './components/RemindersSheet';
 import AnnounceSheet from './components/AnnounceSheet';
 import MessagesSheet from './components/MessagesSheet';
@@ -43,6 +44,8 @@ import BulkDeleteSheet from './components/BulkDeleteSheet';
 import Trash from './components/Trash';
 import StudentMenu from './components/StudentMenu';
 import BatchMenu from './components/BatchMenu';
+import PromoteSheet from './components/PromoteSheet';
+import FabMenu from './components/FabMenu';
 import ApplicationMenu from './components/ApplicationMenu';
 import AdmissionFilterSheet, { NO_ADM_FILTERS } from './components/AdmissionFilterSheet';
 import BulkDeleteApps from './components/BulkDeleteApps';
@@ -129,6 +132,10 @@ function Register() {
     claimedStudents().then(setClaimed);
   }, []);
   useEffect(() => (sync ? sync.subscribe(setNet) : undefined), []);
+  // attendance and tests have their own offline queue; show it in the same pill
+  const [cw, setCw] = useState(() => classwork?.snapshot() || { pending: 0, syncing: false, error: '' });
+  useEffect(() => (classwork ? classwork.subscribe(setCw) : undefined), []);
+
   const [tab, setTab] = useState('overview');
   const [batchId, setBatchId] = useState(null);
   const [batchFilter, setBatchFilter] = useState('all');
@@ -343,6 +350,35 @@ function Register() {
     }
   }, [net?.error, flash]);
 
+  useEffect(() => {
+    if (cw.error) {
+      flash(cw.error);
+      classwork.clearError();
+    }
+  }, [cw.error, flash]);
+  // keep attendance and tests on the device so they open with no signal
+  useEffect(() => {
+    if (data && classwork && !isDemo) warmClasswork(data.batches.map((b) => b.id));
+  }, [data]);
+
+  // Moves students to another batch from a month on (used by Move and by year-end Promote), with Undo.
+  const doMove = (moving, dest, fromMonth, promote) => {
+    const rows = moving.map((s) => ({ id: s.id, ...withBatchMove(s, dest.id, fromMonth, currentMonth()) }));
+    const undoRows = moving.map((s) => ({ id: s.id, batch_id: s.batch_id, batch_history: s.batch_history ?? null }));
+    close();
+    let kept = true;
+    act(async () => {
+      kept = await backend.moveStudents(rows);
+    }).then((ok) => {
+      if (ok) {
+        flash(
+          `${promote ? 'Promoted' : 'Moved'} ${rows.length} student${rows.length === 1 ? '' : 's'} to ${dest.name}${fromMonth > currentMonth() ? ` from ${monthLabel(fromMonth)}` : ''}${kept ? '' : ' (history not saved: run add-move-history.sql in Supabase)'}`,
+          { label: 'Undo', onClick: () => act(() => backend.moveStudents(undoRows), 'Moved back') },
+        );
+      }
+    });
+  };
+
   const syncNow = () => act(async () => {}).then(() => flash(sync.snapshot().pending ? 'Still offline: changes are saved on this device' : 'Up to date'));
 
   // Show a payment change on screen straight away; the server catches up behind it.
@@ -548,6 +584,8 @@ function Register() {
         onPay={openPay}
         onEditStudent={(student) => setSheet({ type: 'student', student })}
         onEditBatch={() => setSheet({ type: 'batch', batch: detail.batch })}
+        onPromote={() => setSheet({ type: 'promote', batch: detail.batch })}
+        onAsk={() => setSheet({ type: 'assistant' })}
         onTests={isDemo ? undefined : () => setSheet({ type: 'exams', batchId: detail.batch.id })}
         onAttendance={isDemo ? undefined : () => setSheet({ type: 'attendance', batchId: detail.batch.id })}
         onAddStudent={() => addStudent(detail.batch.id)}
@@ -578,7 +616,6 @@ function Register() {
           onNewBatch={newBatch}
           onImport={() => setSheet({ type: 'import' })}
           onReport={() => setSheet({ type: 'report' })}
-          onYearly={() => setSheet({ type: 'yearly' })}
           onBackup={backup}
           onRestoreFile={() => setSheet({ type: 'restore' })}
           onAdmissions={() => setAdm(true)}
@@ -600,11 +637,7 @@ function Register() {
     );
     if (view.batches.length > 0)
       fabEl = (
-        <div className={'fabwrap' + (fabAway ? ' away' : '')}>
-          <button className="fab" aria-label="Add student" onClick={() => addStudent()}>
-            <Icon.Plus width={24} height={24} strokeWidth={2} />
-          </button>
-        </div>
+        <FabMenu away={fabAway} onAdd={() => addStudent()} onAsk={() => setSheet({ type: 'assistant' })} />
       );
   }
 
@@ -901,6 +934,7 @@ function Register() {
         }}
         onAdd={() => addStudent(b.id)}
         onEdit={() => setSheet({ type: 'batch', batch: b })}
+        onPromote={() => setSheet({ type: 'promote', batch: b })}
         onDelete={() => setSheet({ type: 'batch', batch: b, confirm: true })}
       />
     );
@@ -972,25 +1006,13 @@ function Register() {
         onClose={close}
         month={month}
         onConfirm={(dest, fromMonth) => {
-          const moving = data.students.filter((s) => mv.has(s.id));
-          const rows = moving.map((s) => ({ id: s.id, ...withBatchMove(s, dest.id, fromMonth, currentMonth()) }));
-          const undoRows = moving.map((s) => ({ id: s.id, batch_id: s.batch_id, batch_history: s.batch_history ?? null }));
-          close();
           sheet.done?.();
-          let kept = true;
-          act(async () => {
-            kept = await backend.moveStudents(rows);
-          }).then((ok) => {
-            if (ok) {
-              flash(
-                `Moved ${rows.length} student${rows.length === 1 ? '' : 's'} to ${dest.name}${kept ? '' : ' (history not saved: run add-move-history.sql in Supabase)'}`,
-                { label: 'Undo', onClick: () => act(() => backend.moveStudents(undoRows), 'Moved back') },
-              );
-            }
-          });
+          doMove(data.students.filter((s) => mv.has(s.id)), dest, fromMonth);
         }}
       />
     );
+  } else if (sheet?.type === 'promote') {
+    sheetEl = <PromoteSheet from={sheet.batch} students={data.students} batches={data.batches} onClose={close} onConfirm={(moving, dest, fromMonth) => doMove(moving, dest, fromMonth, true)} />;
   } else if (sheet?.type === 'restore') {
     sheetEl = (
       <RestoreSheet
@@ -1204,13 +1226,13 @@ function Register() {
           }}
         />
       )}
-      {!isDemo && <SyncPill net={net} />}
+      {!isDemo && <SyncPill net={net && { ...net, online: net.online && cw.online !== false, pending: net.pending + cw.pending, syncing: net.syncing || cw.syncing }} />}
       <div className={'screen' + (swipeDir ? ` from-${swipeDir}` : '')} key={`${tab}-${batchId || ''}-${adm ? 'adm' : ''}`} ref={pageRef}>
         <SettingsContext.Provider value={() => setSheet({ type: 'settings' })}>{body}</SettingsContext.Provider>
       </div>
       {fabEl}
-      {!sheet && (
-        <div className={'fabwrap chatwrap' + (fabEl ? ' up' : '') + (fabAway ? ' away' : '')}>
+      {!sheet && !fabEl && !detail && (
+        <div className={'fabwrap chatwrap' + (fabAway ? ' away' : '')}>
           <button className="fab chat" aria-label="Ask the assistant" onClick={() => setSheet({ type: 'assistant' })}>
             <Icon.Chat width={22} height={22} strokeWidth={2} />
           </button>
@@ -1239,9 +1261,10 @@ function Register() {
 
       <Leaving>{inlineApp ? null : sheetEl}</Leaving>
       <ConfirmHost />
-      {sheet?.type === 'yearly' && <YearlyReport data={data} today={todayISO()} onClose={close} />}
+      {sheet?.type === 'yearly' && <YearlyReport data={data} today={todayISO()} onClose={close} onSwitch={() => setSheet({ type: 'report' })} />}
       {sheet?.type === 'report' && (
         <Report
+          onSwitch={() => setSheet({ type: 'yearly' })}
           view={view}
           data={data}
           today={todayISO()}

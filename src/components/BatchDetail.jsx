@@ -1,3 +1,4 @@
+import FabMenu from './FabMenu';
 import SwipeRow from './SwipeRow';
 import Avatar from './Avatar';
 import { useEffect, useRef, useState } from 'react';
@@ -42,7 +43,7 @@ function StatusPill({ status, name, onClick }) {
   );
 }
 
-export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditStudent, onEditBatch, onAddStudent, onDeleteMany, onMoveMany, onTests, onAttendance, onStudentMenu, initialFilter }) {
+export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditStudent, onEditBatch, onAddStudent, onDeleteMany, onMoveMany, onPromote, onAsk, onTests, onAttendance, onStudentMenu, initialFilter }) {
   const fee = feeFor(v.batch, month);
   const [filter, setFilterRaw] = useState(initialFilter || 'all');
   const [selecting, setSelecting] = useState(false);
@@ -149,6 +150,9 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
         )}
         <button className="chip" onClick={onEditBatch}>
           Edit batch
+        </button>
+        <button className="chip" onClick={onPromote}>
+          Promote
         </button>
       </div>
 
@@ -317,11 +321,7 @@ export default function BatchDetail({ v, month, setMonth, onBack, onPay, onEditS
           </button>
         </div>
       ) : (
-        <div className="fabwrap">
-          <button className="fab" aria-label="Add student" onClick={onAddStudent}>
-            <Icon.Plus width={24} height={24} strokeWidth={2} />
-          </button>
-        </div>
+        <FabMenu onAdd={onAddStudent} onAsk={onAsk} />
       )}
     </>
   );

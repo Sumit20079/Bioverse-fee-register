@@ -1169,3 +1169,12 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 
 /* printable sheets are always "paper": keep their controls light even in dark mode */
 .dark .report-overlay { color-scheme: light; --surface: #fff; --card: #f1f4f2; --field: #fff; --neutral-fill: #eceff1; --inv: #14181f; --on-inv: #fff; --track: #e9ecf1; --hover: #f1f3f6; --primary: #2e7d4f; --on-primary: #fff; --primary-tint: #d4ead9; --primary-ink: #0b3b1c; --danger-line: #f0c5c0; --soft-red: #fdecea; }
+
+/* one round button with a small menu */
+.fabmenu { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.fabitems { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; animation: rise 0.2s ease both; }
+.fabitem { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--surface); color: var(--ink); font-weight: 600; font-size: 15px; box-shadow: 0 4px 14px rgba(20, 24, 31, 0.22); }
+.fabitem svg { color: var(--primary); }
+.fabscrim { position: fixed; inset: 0; z-index: 14; background: rgba(20, 24, 31, 0.28); }
+.fab.open svg { transform: rotate(45deg); }
+.fab svg { transition: transform 0.18s ease; }

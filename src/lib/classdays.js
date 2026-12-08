@@ -1,40 +1,31 @@
 import { supabase } from './db';
+import { classwork, syncedFirst } from './classworkStore';
 
 const need = () => {
   if (!supabase) throw new Error('Attendance needs the online version');
 };
 
-// All class days of one batch (or every batch), newest first.
+// All class days of one batch (or every batch), newest first. Works offline from the copy on this device.
 export async function loadClassDays(batchId) {
   need();
-  let q = supabase.from('class_days').select('id,batch_id,held_on,held,absent,note').order('held_on', { ascending: false }).limit(1000);
-  if (batchId) q = q.eq('batch_id', batchId);
-  const { data, error } = await q;
-  if (error) throw error;
-  return data;
+  return classwork.classDays(batchId);
 }
 
-// One row per batch per date: saving again just replaces it.
-export async function saveClassDay({ batch_id, held_on, held, absent }) {
+// One row per batch per date: saving again just replaces it. Saved on this device first, sent when online.
+export async function saveClassDay(row) {
   need();
-  const { data, error } = await supabase
-    .from('class_days')
-    .upsert({ batch_id, held_on, held, absent: held ? absent : [], updated_at: new Date().toISOString() }, { onConflict: 'batch_id,held_on' })
-    .select('id,batch_id,held_on,held,absent,note')
-    .single();
-  if (error) throw error;
-  return data;
+  return classwork.saveClassDay(row);
 }
 
 export async function clearClassDay(batchId, heldOn) {
   need();
-  const { error } = await supabase.from('class_days').delete().eq('batch_id', batchId).eq('held_on', heldOn);
-  if (error) throw error;
+  return classwork.clearClassDay(batchId, heldOn);
 }
 
 // Month-end attendance to the parents who are connected on Telegram (one batch, or everyone when batchId is omitted).
 export async function sendAttendanceTelegram(month, batchId) {
   need();
+  await syncedFirst();
   const { data } = await supabase.auth.getSession();
   const r = await fetch('/api/attendance', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ month, batch_id: batchId || null }) });
   const j = await r.json().catch(() => ({}));
@@ -69,8 +60,9 @@ export async function restoreClassDays(rows) {
 // One student's report card to their parents on Telegram.
 export async function sendReportCardTelegram(studentId, month) {
   need();
+  await syncedFirst();
   const { data } = await supabase.auth.getSession();
-  const r = await fetch('/api/reportcard', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ student_id: studentId, month }) });
+  const r = await fetch('/api/send?kind=reportcard', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ student_id: studentId, month }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Could not send. Try again.');
   return j;
@@ -79,7 +71,5 @@ export async function sendReportCardTelegram(studentId, month) {
 // Class days since `since` (YYYY-MM-DD) for every batch: enough to see what is marked today.
 export async function loadRecentDays(since) {
   need();
-  const { data, error } = await supabase.from('class_days').select('batch_id,held_on,held').gte('held_on', since).limit(500);
-  if (error) throw error;
-  return data;
+  return classwork.recentDays(since);
 }

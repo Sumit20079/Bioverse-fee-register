@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from './Icons';
+import ReportTabs from './ReportTabs';
 import { SkelRows } from './Skeleton';
 import { loadServerData } from '../lib/serverData';
 import { monthShort } from '../lib/dates';
@@ -32,7 +33,7 @@ function Bars({ rows }) {
 }
 
 // Year in review: Tools → Yearly summary. Calendar year or April–March school year.
-export default function YearlyReport({ data, today, onClose }) {
+export default function YearlyReport({ data, today, onClose, onSwitch }) {
   const [kind, setKind] = useState('academic');
   const [year, setYear] = useState(() => yearOf('academic', today.slice(0, 7)));
   const [srv, setSrv] = useState(null);
@@ -56,6 +57,7 @@ export default function YearlyReport({ data, today, onClose }) {
           <button className="sbtn" onClick={onClose}><Icon.Left width={18} height={18} /> Back</button>
           <button className="sbtn" onClick={() => window.print()}><Icon.Printer width={18} height={18} /> Print / Save PDF</button>
         </div>
+        <ReportTabs active="year" onPick={(k) => k === 'month' && onSwitch?.()} />
         <div className="no-print yr-pick">
           <div className="att-seg" role="group" aria-label="Year type">
             <button type="button" className={kind === 'academic' ? 'on' : ''} onClick={() => pick('academic')}>School year (Apr–Mar)</button>
