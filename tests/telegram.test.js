@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dueToday, headsUpOwner, remindOwner, summaryOwner } from '../api/_lib.js';
 import handler from '../api/telegram.js';
 import remind from '../api/remind.js';
-import receipt from '../api/receipt.js';
+import send from '../api/send.js';
 import announce from '../api/announce.js';
 import reply from '../api/reply.js';
-import results from '../api/results.js';
+const receipt = (req, res) => send({ ...req, query: { kind: 'receipt' } }, res);
+const results = (req, res) => send({ ...req, query: { kind: 'results' } }, res);
 import { examStats } from '../src/lib/marks.js';
 
 const T = (date) => ({ today: date, day: Number(date.slice(8)) });

@@ -69,7 +69,7 @@ export async function sendReceipt(payload) {
     if (!supabase || typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
     const { data } = await supabase.auth.getSession();
     if (!data.session) return 0;
-    const r = await fetch('/api/receipt', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(payload) });
+    const r = await fetch('/api/send?kind=receipt', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(payload) });
     const j = await r.json().catch(() => ({}));
     return j.sent || 0;
   } catch {

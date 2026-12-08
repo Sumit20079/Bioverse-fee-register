@@ -62,7 +62,7 @@ export async function sendReportCardTelegram(studentId, month) {
   need();
   await syncedFirst();
   const { data } = await supabase.auth.getSession();
-  const r = await fetch('/api/reportcard', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ student_id: studentId, month }) });
+  const r = await fetch('/api/send?kind=reportcard', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ student_id: studentId, month }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Could not send. Try again.');
   return j;

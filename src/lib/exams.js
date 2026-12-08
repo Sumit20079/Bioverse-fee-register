@@ -39,7 +39,7 @@ export async function saveMarks(examId, rows, clearIds) {
 export async function sendResults(examId) {
   await syncedFirst();
   const { data } = await supabase.auth.getSession();
-  const r = await fetch('/api/results', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ exam_id: examId }) });
+  const r = await fetch('/api/send?kind=results', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ exam_id: examId }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `Server said ${r.status}`);
   return j;
