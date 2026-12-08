@@ -44,6 +44,7 @@ import BulkDeleteSheet from './components/BulkDeleteSheet';
 import Trash from './components/Trash';
 import StudentMenu from './components/StudentMenu';
 import BatchMenu from './components/BatchMenu';
+import PromoteSheet from './components/PromoteSheet';
 import ApplicationMenu from './components/ApplicationMenu';
 import AdmissionFilterSheet, { NO_ADM_FILTERS } from './components/AdmissionFilterSheet';
 import BulkDeleteApps from './components/BulkDeleteApps';
@@ -359,6 +360,24 @@ function Register() {
     if (data && classwork && !isDemo) warmClasswork(data.batches.map((b) => b.id));
   }, [data]);
 
+  // Moves students to another batch from a month on (used by Move and by year-end Promote), with Undo.
+  const doMove = (moving, dest, fromMonth, promote) => {
+    const rows = moving.map((s) => ({ id: s.id, ...withBatchMove(s, dest.id, fromMonth, currentMonth()) }));
+    const undoRows = moving.map((s) => ({ id: s.id, batch_id: s.batch_id, batch_history: s.batch_history ?? null }));
+    close();
+    let kept = true;
+    act(async () => {
+      kept = await backend.moveStudents(rows);
+    }).then((ok) => {
+      if (ok) {
+        flash(
+          `${promote ? 'Promoted' : 'Moved'} ${rows.length} student${rows.length === 1 ? '' : 's'} to ${dest.name}${fromMonth > currentMonth() ? ` from ${monthLabel(fromMonth)}` : ''}${kept ? '' : ' (history not saved: run add-move-history.sql in Supabase)'}`,
+          { label: 'Undo', onClick: () => act(() => backend.moveStudents(undoRows), 'Moved back') },
+        );
+      }
+    });
+  };
+
   const syncNow = () => act(async () => {}).then(() => flash(sync.snapshot().pending ? 'Still offline: changes are saved on this device' : 'Up to date'));
 
   // Show a payment change on screen straight away; the server catches up behind it.
@@ -564,6 +583,7 @@ function Register() {
         onPay={openPay}
         onEditStudent={(student) => setSheet({ type: 'student', student })}
         onEditBatch={() => setSheet({ type: 'batch', batch: detail.batch })}
+        onPromote={() => setSheet({ type: 'promote', batch: detail.batch })}
         onTests={isDemo ? undefined : () => setSheet({ type: 'exams', batchId: detail.batch.id })}
         onAttendance={isDemo ? undefined : () => setSheet({ type: 'attendance', batchId: detail.batch.id })}
         onAddStudent={() => addStudent(detail.batch.id)}
@@ -917,6 +937,7 @@ function Register() {
         }}
         onAdd={() => addStudent(b.id)}
         onEdit={() => setSheet({ type: 'batch', batch: b })}
+        onPromote={() => setSheet({ type: 'promote', batch: b })}
         onDelete={() => setSheet({ type: 'batch', batch: b, confirm: true })}
       />
     );
@@ -988,25 +1009,13 @@ function Register() {
         onClose={close}
         month={month}
         onConfirm={(dest, fromMonth) => {
-          const moving = data.students.filter((s) => mv.has(s.id));
-          const rows = moving.map((s) => ({ id: s.id, ...withBatchMove(s, dest.id, fromMonth, currentMonth()) }));
-          const undoRows = moving.map((s) => ({ id: s.id, batch_id: s.batch_id, batch_history: s.batch_history ?? null }));
-          close();
           sheet.done?.();
-          let kept = true;
-          act(async () => {
-            kept = await backend.moveStudents(rows);
-          }).then((ok) => {
-            if (ok) {
-              flash(
-                `Moved ${rows.length} student${rows.length === 1 ? '' : 's'} to ${dest.name}${kept ? '' : ' (history not saved: run add-move-history.sql in Supabase)'}`,
-                { label: 'Undo', onClick: () => act(() => backend.moveStudents(undoRows), 'Moved back') },
-              );
-            }
-          });
+          doMove(data.students.filter((s) => mv.has(s.id)), dest, fromMonth);
         }}
       />
     );
+  } else if (sheet?.type === 'promote') {
+    sheetEl = <PromoteSheet from={sheet.batch} students={data.students} batches={data.batches} onClose={close} onConfirm={(moving, dest, fromMonth) => doMove(moving, dest, fromMonth, true)} />;
   } else if (sheet?.type === 'restore') {
     sheetEl = (
       <RestoreSheet
