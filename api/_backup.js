@@ -16,11 +16,20 @@ export const summaryLine = (b) => {
 
 // Marksheet files that have not been sent to Telegram yet, oldest application first. Each file is sent once;
 // `cap` keeps one night's run short, and anything left over goes the next night.
-export const MARKSHEETS_PER_RUN = 8;
+export const MARKSHEETS_PER_RUN = 10; // one Telegram album holds up to 10 files
 export function marksheetsToSend(applications, sent, cap = MARKSHEETS_PER_RUN) {
   const done = new Set(sent || []);
   const todo = (applications || []).filter((a) => a.marksheet_path && !done.has(a.marksheet_path));
-  return { batch: todo.slice(0, cap), left: Math.max(0, todo.length - cap) };
+  // sorted by application number so the album reads in order
+  const batch = todo.slice(0, cap).sort((x, y) => String(x.admission_id || '').localeCompare(String(y.admission_id || '')));
+  return { batch, left: Math.max(0, todo.length - cap) };
+}
+// Short, uniform caption under each file: "Priyam De · BV26-0024".
+export const marksheetCaption = (a) => `${a.student_name || 'Student'} · ${a.admission_id || 'no number'}`;
+// One header per night so the files read as a single block.
+export function marksheetHeader(n, date, left = 0) {
+  const d = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return `📎 Admission marksheets · ${d}\n${n} new file${n === 1 ? '' : 's'}${left ? ` · ${left} more coming on the next nights` : ''}`;
 }
 // "BV26-0001-Riya-Das.pdf": a name a person can recognise in Telegram.
 export function marksheetFileName(a) {

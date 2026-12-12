@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildBackup, marksheetFileName, marksheetsToSend, summaryLine } from '../api/_backup.js';
+import { buildBackup, marksheetCaption, marksheetHeader, marksheetFileName, marksheetsToSend, summaryLine } from '../api/_backup.js';
 import { parseBackup, planRestore } from '../src/lib/restore.js';
 import { lastBackupText } from '../src/lib/backupInfo.js';
 
@@ -8,8 +8,16 @@ const apps = (n) => Array.from({ length: n }, (_, i) => ({ id: `a${i}`, admissio
 describe('marksheets for Telegram', () => {
   it('sends each file once and caps one night', () => {
     const r = marksheetsToSend(apps(12), ['u/0.pdf', 'u/1.pdf']);
-    expect(r.batch.map((a) => a.id)).toEqual(['a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9']);
-    expect(r.left).toBe(2);
+    expect(r.batch.map((a) => a.id)).toEqual(['a10', 'a11', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'].sort((x, y) => apps(12).find((a) => a.id === x).admission_id.localeCompare(apps(12).find((a) => a.id === y).admission_id)));
+    expect(r.batch).toHaveLength(10);
+    expect(r.left).toBe(0);
+  });
+  it('keeps the album in application-number order with short captions and one header', () => {
+    const r = marksheetsToSend([{ admission_id: 'BV26-0009', marksheet_path: 'b' }, { admission_id: 'BV26-0003', marksheet_path: 'a' }], []);
+    expect(r.batch.map((a) => a.marksheet_path)).toEqual(['a', 'b']);
+    expect(marksheetCaption({ student_name: 'Priyam De', admission_id: 'BV26-0024' })).toBe('Priyam De · BV26-0024');
+    expect(marksheetHeader(8, '2026-12-12', 3)).toBe('📎 Admission marksheets · 12 Dec\n8 new files · 3 more coming on the next nights');
+    expect(marksheetHeader(1, '2026-12-12')).toMatch(/1 new file$/);
   });
   it('skips applications without a file', () => {
     expect(marksheetsToSend([{ id: 'x' }, ...apps(1)], []).batch).toHaveLength(1);
@@ -86,8 +94,12 @@ describe('backupOwner end to end (faked network)', () => {
     const { backupOwner } = await import('../api/backup.js');
     const r = await backupOwner('owner1', { date: '2026-12-01' });
     const docs = calls.filter((c) => c.url.includes('sendDocument'));
-    const names = docs.map((c) => c.body.get('document').name);
-    expect(names).toEqual(['fee-register-backup-2026-12-01.json', 'BV26-0001-Kid-1.pdf', 'BV26-0002-Kid-2.pdf']);
+    expect(docs.map((c) => c.body.get('document').name)).toEqual(['fee-register-backup-2026-12-01.json']);
+    const album = calls.filter((c) => c.url.includes('sendMediaGroup'));
+    expect(album).toHaveLength(1);
+    expect(['f0', 'f1'].map((k) => album[0].body.get(k).name)).toEqual(['BV26-0001-Kid-1.pdf', 'BV26-0002-Kid-2.pdf']);
+    expect(JSON.parse(album[0].body.get('media')).map((m) => m.caption)).toEqual(['Kid 1 · BV26-0001', 'Kid 2 · BV26-0002']);
+    expect(calls.some((c) => c.url.includes('sendMessage') && /Admission marksheets/.test(String(c.body)))).toBe(true);
     expect(docs[0].body.get('caption')).toMatch(/1 tests, 1 marks/);
     const saved = JSON.parse(await (docs[0].body.get('document')).text());
     expect(saved.exams).toHaveLength(1);
