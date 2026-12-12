@@ -4,7 +4,7 @@
 // Each backup is saved in the private Supabase "backups" bucket (the last 30 days are kept) and sent to the
 // teacher's Telegram chat as a file. If anything fails, the teacher gets a message saying so.
 import { all, config, db, istNow, ok, ownerFromToken, sendTelegram } from './_lib.js';
-import { KEEP_DAYS, backupName, buildBackup, expiredNames, marksheetFileName, marksheetsToSend, summaryLine } from './_backup.js';
+import { KEEP_DAYS, backupName, buildBackup, expiredNames, marksheetCaption, marksheetFileName, marksheetHeader, marksheetsToSend, summaryLine } from './_backup.js';
 
 const storage = (path, init = {}) => {
   const { supaUrl, serviceKey } = config();
@@ -18,6 +18,19 @@ async function sendFile(chatId, name, content, caption, type = 'application/json
   form.append('caption', caption);
   form.append('document', new Blob([content], { type }), name);
   const r = await fetch(`https://api.telegram.org/bot${config().botToken}/sendDocument`, { method: 'POST', body: form });
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) throw new Error(`Telegram: ${j.description || r.status}`);
+}
+
+// Several files as one album (Telegram needs 2–10 documents); a single file goes as a plain document.
+async function sendAlbum(chatId, files) {
+  if (files.length === 1) return sendFile(chatId, files[0].name, files[0].buf, files[0].caption, files[0].type);
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('disable_notification', 'true');
+  form.append('media', JSON.stringify(files.map((f, i) => ({ type: 'document', media: `attach://f${i}`, caption: f.caption }))));
+  files.forEach((f, i) => form.append(`f${i}`, new Blob([f.buf], { type: f.type }), f.name));
+  const r = await fetch(`https://api.telegram.org/bot${config().botToken}/sendMediaGroup`, { method: 'POST', body: form });
   const j = await r.json().catch(() => ({}));
   if (!j.ok) throw new Error(`Telegram: ${j.description || r.status}`);
 }
@@ -59,6 +72,7 @@ export async function backupOwner(owner, { date }) {
     try {
       const { batch, left } = marksheetsToSend(applications, cfg.marksheets_sent);
       const sentNow = [];
+      const files = [];
       for (const a of batch) {
         try {
           const r = await storage(`object/marksheets/${a.marksheet_path}`);
@@ -69,10 +83,18 @@ export async function backupOwner(owner, { date }) {
             sentNow.push(a.marksheet_path); // a file that can never be sent is not retried every night
             continue;
           }
-          await sendFile(cfg.teacher_chat_id, marksheetFileName(a), buf, `📎 Marksheet · ${a.student_name} · ${a.admission_id}`, r.headers.get('content-type') || 'application/octet-stream');
-          sentNow.push(a.marksheet_path);
+          files.push({ path: a.marksheet_path, name: marksheetFileName(a), buf, caption: marksheetCaption(a), type: r.headers.get('content-type') || 'application/octet-stream' });
         } catch (e) {
           problems.push(`Marksheet ${a.admission_id}: ${e.message}`);
+        }
+      }
+      if (files.length) {
+        try {
+          await sendTelegram(cfg.teacher_chat_id, marksheetHeader(files.length, date, left));
+          await sendAlbum(cfg.teacher_chat_id, files);
+          sentNow.push(...files.map((f) => f.path));
+        } catch (e) {
+          problems.push(`Marksheets: ${e.message}`); // nothing marked as sent, so tomorrow retries
         }
       }
       if (sentNow.length) await db('PATCH', `reminder_settings?owner_id=eq.${owner}`, { marksheets_sent: [...new Set([...(cfg.marksheets_sent || []), ...sentNow])] });
