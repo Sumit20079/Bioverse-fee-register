@@ -88,3 +88,14 @@ describe('admission stats', () => {
     expect(filterApplications(apps, { ...NO_FILTERS, result: ['80–89%', '90%+'] })).toHaveLength(2);
   });
 });
+
+describe('applications without marks', () => {
+  const none = { result_obtained: null, result_total: null, result_percent: null };
+  it('reads "Marks not given" and sits in no score band', async () => {
+    const { resultText, bandOf, hasResult } = await import('../src/lib/admissions.js');
+    expect(hasResult(none)).toBe(false);
+    expect(resultText(none)).toBe('Marks not given');
+    expect(bandOf(none)).toBe('');
+    expect(resultText({ result_obtained: 410, result_total: 500, result_percent: 82 })).toBe('410 / 500 (82%)');
+  });
+});

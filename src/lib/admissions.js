@@ -41,7 +41,9 @@ export async function marksheetUrl(path) {
 export const mainParent = (a) => (a.main_contact === 'father' ? { role: 'Father', name: a.father_name, phone: a.father_phone } : { role: 'Mother', name: a.mother_name, phone: a.mother_phone });
 
 // "88.4%", "NEET 540 / 720", or "410 / 500 (82%)"
+export const hasResult = (a) => a.result_obtained !== null && a.result_total !== null; // only an explicit null means "not given"
 export function resultText(a) {
+  if (!hasResult(a)) return 'Marks not given';
   const o = Number(a.result_obtained);
   const t = Number(a.result_total);
   const p = Number(a.result_percent);
@@ -152,7 +154,7 @@ const CSV_COLUMNS = [
   ['Semester', (a) => a.semester || ''],
   ['School', (a) => a.school],
   ['Board', (a) => a.board],
-  ['Result', (a) => (a.result_total ? resultText(a) : '')],
+  ['Result', (a) => (hasResult(a) ? resultText(a) : '')],
   ['Student phone', (a) => a.student_phone],
   ['WhatsApp / email', (a) => a.student_email],
   ['Address', (a) => a.address],
@@ -199,6 +201,7 @@ export const SCORE_BANDS = [
 // Droppers give NEET marks out of 720, which can't be compared with a percentage, so they get a group of their own.
 export const NEET_MARKS = 'NEET marks (out of 720)';
 export const bandOf = (a) => {
+  if (!hasResult(a)) return '';
   if (Number(a.result_total) === 720) return NEET_MARKS;
   const p = Number(a.result_percent);
   if (!Number.isFinite(p)) return '';
