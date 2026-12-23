@@ -36,8 +36,8 @@ export default function ApplicationEdit({ app: a, onSave, onClose }) {
     mother_phone: a.mother_phone || '',
     mother_profession: a.mother_profession || '',
     main_contact: a.main_contact,
-    result_obtained: String(Number(a.result_obtained)),
-    result_total: String(Number(a.result_total)),
+    result_obtained: a.result_obtained == null ? '' : String(Number(a.result_obtained)),
+    result_total: a.result_total == null ? '' : String(Number(a.result_total)),
     batch_location: a.batch_location,
     result_expectation: a.result_expectation || '',
     referred_from: a.referred_from,
@@ -59,10 +59,13 @@ export default function ApplicationEdit({ app: a, onSave, onClose }) {
     if (f.mother_phone.trim() && !phoneOk(f.mother_phone)) return 'The mother’s phone must be 10 digits.';
     const main = f.main_contact === 'father' ? 'father' : 'mother';
     if (!f[`${main}_name`].trim() || !phoneOk(f[`${main}_phone`])) return `The main contact (${main}) needs a name and a 10-digit phone number.`;
-    const o = Number(f.result_obtained);
-    const t = Number(f.result_total);
-    if (!Number.isFinite(o) || !Number.isFinite(t) || t <= 0 || o < 0) return 'Enter the marks and the total marks.';
-    if (o > t) return 'Marks obtained can’t be more than the total.';
+    const blankMarks = !f.result_obtained.trim() && !f.result_total.trim();
+    if (!blankMarks) {
+      const o = Number(f.result_obtained);
+      const t = Number(f.result_total);
+      if (!Number.isFinite(o) || !Number.isFinite(t) || t <= 0 || o < 0) return 'Enter the marks and the total marks, or leave both blank.';
+      if (o > t) return 'Marks obtained can’t be more than the total.';
+    }
     return '';
   };
 
@@ -90,8 +93,8 @@ export default function ApplicationEdit({ app: a, onSave, onClose }) {
       mother_phone: f.mother_phone.trim() ? ten(f.mother_phone) : null,
       mother_profession: orNull(f.mother_profession),
       main_contact: f.main_contact,
-      result_obtained: Number(f.result_obtained),
-      result_total: Number(f.result_total),
+      result_obtained: f.result_obtained.trim() ? Number(f.result_obtained) : null,
+      result_total: f.result_total.trim() ? Number(f.result_total) : null,
       batch_location: f.batch_location,
       result_expectation: orNull(f.result_expectation),
       referred_from: f.referred_from,

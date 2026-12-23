@@ -93,7 +93,7 @@ export default function Admissions({ apps, error, dups, onCsv, onRetry, onBack, 
         (!follow || (follow === 'coun' ? counsellingPending(a) : scholarshipPending(a))) &&
         (!needle || `${a.student_name} ${a.school} ${a.admission_id}`.toLowerCase().includes(needle)),
     );
-    if (sort === 'pct') list = [...list].sort((x, y) => Number(y.result_percent) - Number(x.result_percent));
+    if (sort === 'pct') list = [...list].sort((x, y) => (y.result_percent == null ? -1 : Number(y.result_percent)) - (x.result_percent == null ? -1 : Number(x.result_percent)));
     return list;
   }, [apps, filter, q, cls, loc, sort, follow]);
 
